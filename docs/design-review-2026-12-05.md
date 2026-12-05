@@ -196,3 +196,33 @@ U3 VDD3P3`. Add the +3.3 V label or wire if it is missing.
 4. Add DR-08 and DR-09 — they affect layout and installation robustness.
 5. Verify DR-10 and DR-11 during the symbol/footprint review.
 6. Re-run ERC and update [pinmap.md](pinmap.md) and [todo.md](todo.md).
+
+
+---
+
+## Resolution status — rev B (6 December 2026)
+
+The findings above were resolved in the generated rev-B design (`hardware/cch01_design.py` →
+`hardware/cch01.net`). This section records the closing action; the original findings are kept for
+history.
+
+| Finding | Severity | Resolution | Where it landed |
+|---|---|---|---|
+| DR-01 | P0 | Closed | `SPI_SCK`/`SPI_MISO`/`SPI_MOSI` at U3 GPIO4/5/6 |
+| DR-02 | P0 | Closed | `RTD1_CS`-`RTD4_CS` via MCP23017 GPA0-GPA3 |
+| DR-03 | P0 | Closed | I2C GPIO0/1 + `R41`/`R42` + TP5/TP6 |
+| DR-04 | P0 | Closed | `U5.VCC` on `+3V3`, `C77` decoupling |
+| DR-05 | P1 | Closed | `FLASH_CS` via MCP23017 GPA4 |
+| DR-06 | P1 | Closed (temperature-limited) | ML621 backup on `VBACKUP` (ADR-020) |
+| DR-07 | P1 | Closed | TPS2121 mux, USB service mode (ADR-019) |
+| DR-08 | P1 | Closed | F1 / D3 / Q1 / D4 |
+| DR-09 | P1 | Deferred | Differential cap present; series/ESD review opened |
+| DR-10 | P2 | Closed | U3.33 on GND |
+| DR-11 | P2 | Closed | L7/C66-C70 on `+3V3`/`VDDA_3V3` |
+
+The revised review checklist is:
+
+1. Re-run the ERC: `kicad-cli sch erc --severity-all --format report -o cch01-erc.rpt hardware/cch01.kicad_sch` — **0 violations**.
+2. Re-export the netlist: `kicad-cli sch export netlist --format kicadsexpr -o cch01.net hardware/cch01.kicad_sch`.
+3. Confirm the node count and single-pin checks in `hardware/cch01-design-report.md`.
+4. Apply the rev-B change set to the EasyEDA project per [easyeda-change-spec.md](easyeda-change-spec.md).

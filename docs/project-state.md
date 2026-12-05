@@ -1,187 +1,116 @@
-# Project state — CCH-01
+# Project state — CCH-01 rev B
 
-**Snapshot:** 5 December 2026
-**Source:** `Cold Storage_backup/Cold Storage_2026-12-05-19-54.epro2` (EasyEDA Pro 3.2.209)
-**Phase:** Schematic capture / architecture definition
-**Next gate:** Schematic review sign-off before PCB placement
+**Snapshot:** 6 December 2026
+**Reference design:** `hardware/cch01.kicad_sch` + `hardware/cch01.net`, generated from
+`hardware/cch01_design.py`.
+**EasyEDA:** the live project has not yet been updated to rev B; use
+[easyeda-change-spec.md](easyeda-change-spec.md).
+**Phase:** Schematic complete (rev B) / EasyEDA sync + PCB layout next
+**Next gate:** EasyEDA netlist parity, then placement.
 
 ---
 
 ## 1. One-paragraph summary
 
-The core board is drawn: 24 V → 5 V → 3.3 V power, ESP32-C3FN4 with crystal, reset/BOOT
-buttons, native USB-C with ESD, 2.4 GHz antenna matching, four MAX31865 RTD front ends with
-3-wire PT1000 connectors, a BME280, an RV-3032-C7 RTC, and a W25Q128 16 MB SPI flash. The
-sensor and storage blocks are placed and labelled, but the **SPI and I²C buses are not yet tied
-to the MCU**, and several support items (I²C pull-ups, RTC backup, flash supply/CS, input
-protection) need review. LTE and RS-485 are architecture decisions only; they are not in the
-schematic yet.
+Rev B is a complete schematic: 24 V input protection and a 5 V buck, a TPS2121 power mux with
+USB service mode, a 3.3 V LDO, a 4.0 V LTE buck, the ESP32-C3FN4 with crystal / USB / 2.4 GHz RF,
+four MAX31865 PT1000 channels, a BME280, an RV-3032-C7 RTC with ML621 backup, a W25Q128 log
+flash, an MCP23017 GPIO expander, an A7672E LTE Cat-1 modem with SIM and level shifting, and an
+isolated ADM2587E RS-485 transceiver. The KiCad netlist has **184 components, 105 named nets and
+97 intentional no-connects**; `kicad-cli sch erc` reports **0 violations**. The original P0
+findings (SPI/I²C not connected, shared chip-selects, flash supply) are closed in the netlist.
+The EasyEDA project still needs the rev-B changes applied, and two custom footprints
+(A7672E, RV-3032-C7) must be created before layout.
 
 ---
 
-## 2. What is captured in the schematic
+## 2. Blocks in rev B
 
-### 2.1 Power
-
-| Ref | Part | Function | State |
-|---|---|---|---|
-| U1 | LMR38020FSQDDARQ1 | 24 V → 5 V synchronous buck | Drawn |
-| U4 | TLV76733QWDRBRQ1 | 5 V → 3.3 V LDO | Drawn |
-| L1 | 1.8 nH | Buck switch node inductor | Drawn |
-| C1, C2, C5, C6 | 4.7 µF / 22 µF | Input bulk and decoupling | Drawn |
-| R1–R4 | 100 k / 25.5 k / 24.9 k | Enable, RT, feedback | Drawn |
-| D2 | SMF5.0A | VBUS transient clamp | Drawn |
-| — | — | 24 V fuse / TVS / reverse-polarity protection | **Missing** |
-| — | — | USB/24 V OR-ing or reverse-current blocking | **Open** |
-
-### 2.2 MCU, clock, reset and RF
-
-| Ref | Part | Function | State |
-|---|---|---|---|
-| U3 | ESP32-C3FN4 | MCU, QFN-32, 4 MB flash | Drawn |
-| X1 | 40 MHz crystal | Main clock | Drawn |
-| C8, C9 | 15 pF | Crystal load capacitors | Drawn |
-| L2 | 24 nH | Crystal series element | Drawn |
-| L3, C11, C12 | 2.4 nH / 1.5 pF | 2.4 GHz matching | Drawn |
-| RF1 | U.FL / I-PEX | External antenna | Drawn |
-| SW2 | Tact switch | Reset (CHIP_EN) | Drawn |
-| SW3 | Tact switch | BOOT (GPIO9) | Drawn |
-| R7–R10 | 10 kΩ | Strapping / EN pull-ups | Drawn |
-| C23 | 1 µF | EN debounce | Drawn |
-
-### 2.3 USB-C and service UART
-
-| Ref | Part | Function | State |
-|---|---|---|---|
-| USB1 | 16-pin USB-C receptacle | Native USB device | Drawn |
-| D1 | USBLC6-2SC6 | D+/D− ESD protection | Drawn |
-| R5, R6 | 5.1 kΩ | CC1/CC2 sink pull-downs | Drawn |
-| L5 | 120 Ω @ 100 MHz ferrite | VBUS filtering | Drawn |
-| C20, C21 | 1 µF | VBUS filtering | Drawn |
-| — | 4-pin header | UART0 service (GND / TX / RX / 3V3) | **Not in BOM** |
-
-### 2.4 Temperature acquisition
-
-| Ref | Part | Function | State |
-|---|---|---|---|
-| U2, U6, U7, U8 | MAX31865ATP+T | PT1000 RTD-to-digital, one per channel | Drawn |
-| R15, R17, R19, R21 | 4.02 kΩ, 0.1 %, 0603 | RTD reference resistors | Drawn |
-| R10–R14, R16, R18, R20, R22 | 10 kΩ | CS pull-ups / bias | Drawn |
-| C27, C30, C33, C36 | 10 nF | Differential RTD input capacitors | Drawn |
-| CN5–CN8 | 3-pin 3.5 mm terminal | 3-wire PT1000 connectors | Drawn |
-| — | — | Series RTD resistors / ESD / common-mode filter | **Review** |
-
-The wiring at each MAX31865 is **3-wire**:
-
-- `FORCE+` and `FORCE2` are tied together at the connector side.
-- `RTDIN−` and `FORCE−` are tied together at the connector side.
-- `RTDIN+` is the sense line.
-
-This matches the MAX31865 3-wire configuration, but the configuration register, fault detection
-and cable-compensation procedure still need to be validated on the bench.
-
-### 2.5 Storage, environment and time
-
-| Ref | Part | Function | State |
-|---|---|---|---|
-| U5 | W25Q128JVSIQ | 16 MB SPI NOR log storage | Drawn; supply/CS review |
-| C7 | 100 nF | Flash decoupling | Drawn; appears in series with VCC |
-| R11, R12 | 10 kΩ | Flash IO2/IO3 pull-ups | Drawn |
-| R13 | 10 kΩ | Flash CS# pull-up | Drawn |
-| U10 | BME280 | Local temperature / RH / pressure | Drawn |
-| U11 | RV-3032-C7 | Battery-backed RTC | Drawn |
-| R22 | 10 kΩ | RTC EVI strap | Drawn |
-| — | — | RTC backup cell / supercapacitor | **Missing** |
-| — | — | I²C pull-ups | **Missing** |
-
----
-
-## 3. What is not in the schematic yet
-
-| Block | Status | Notes |
+| Block | Key parts | State |
 |---|---|---|
-| LTE modem | Proposed | SIMCom A7672E family; UART, SIM, PWRKEY/RESET, RF, dedicated supply |
-| RS-485 | Proposed | 3.3 V transceiver, DE/RE, termination, bias, ESD/surge, isolation decision |
-| GPIO expander | Conditional | MCP23017 and/or 74HC138 decoder; not fitted |
-| ADS1115 | Optional | Only if a real analogue channel is identified |
-| 24 V input protection | Missing | Fuse, TVS, reverse-polarity, common-mode choke as required |
-| Test points | Missing | 3V3, GND, SDA, SCL, SPI, UART, RF |
-| Mounting holes / board outline | Missing | PCB layout not started |
-| Enclosure / probe assemblies | Open | Mechanical and ingress protection not defined |
+| 24 V input + protection | J1, F1, D3, Q1, D4 | Drawn |
+| 5 V buck | U1 LMR38020, L1 22 µH | Drawn |
+| Power mux | U13 TPS2121 | Drawn |
+| 3.3 V LDO | U4 TLV767 | Drawn |
+| 4.0 V LTE buck | U14 TPS62130A, L6 2.2 µH | Drawn |
+| MCU / clock / reset / RF | U3 ESP32-C3FN4, X1, L3, RF1 | Drawn |
+| USB-C service | USB1, D1, D2 | Drawn |
+| Log flash | U5 W25Q128 | Drawn |
+| RTD ×4 | U2/U6/U7/U8 MAX31865, CN5–CN8 | Drawn |
+| Environment | U10 BME280 | Drawn |
+| RTC + backup | U11 RV-3032-C7, BT1 ML621 | Drawn |
+| GPIO expander | U16 MCP23017 | Drawn |
+| LTE | U12 A7672E, L8, D8, Q2/Q3 | Drawn |
+| Level shift | U15 TXS0108E | Drawn |
+| SIM + ESD | J3 SF72S006, D5/D6 | Drawn |
+| LTE antenna | RF2 | Drawn |
+| Isolated RS-485 | U17 ADM2587E, D7, J2, J4 | Drawn |
+| Test points | TP1–TP8 | Drawn |
 
 ---
 
-## 4. Confirmed decisions
+## 3. Confirmed decisions
 
 | # | Decision | Evidence |
 |---|---|---|
-| 1 | ESP32-C3FN4 is the fixed MCU | U3 in schematic; do not change family |
+| 1 | ESP32-C3FN4 is the fixed MCU | U3 |
 | 2 | Four PT1000 channels via four MAX31865 | U2, U6, U7, U8 |
-| 3 | 3-wire RTD wiring | FORCE+/FORCE2 and RTDIN−/FORCE− tied |
-| 4 | 4.02 kΩ 0.1 % reference resistors | R15, R17, R19, R21 |
-| 5 | BME280 for local environment | U10, I²C mode (CSB tied high) |
-| 6 | RV-3032-C7 for RTC | U11 |
-| 7 | W25Q128 16 MB SPI NOR for local log | U5 |
-| 8 | Native USB on GPIO18/19 | U3 pins 25/26 |
-| 9 | UART0 service on GPIO20/21 | U3 pins 27/28, labels U-RX/U-TX |
-| 10 | 24 V → 5 V → 3.3 V power tree | U1, U4 |
-| 11 | External 2.4 GHz antenna via U.FL | RF1, L3/C11/C12 |
+| 3 | 3-wire RTD wiring, 4.02 kΩ 0.1 % RREF | U2/U6/U7/U8, R47/R49/R51/R53 |
+| 4 | BME280 local environment, I²C 0x76 | U10 |
+| 5 | RV-3032-C7 RTC, ML621 backup | U11, BT1 |
+| 6 | W25Q128 16 MB SPI NOR log | U5 |
+| 7 | Native USB on GPIO18/19, USB Serial/JTAG service | U3, USB1 |
+| 8 | UART0 → RS-485, UART1 → LTE | U3, U17, U15 |
+| 9 | 24 V → 5 V buck → TPS2121 mux → VSYS | U1, U13 |
+| 10 | 3.3 V LDO + 4.0 V LTE buck | U4, U14 |
+| 11 | MCP23017 for CS + modem control | U16 |
+| 12 | A7672E LTE Cat-1 + SIM + level shift | U12, J3, U15 |
+| 13 | Isolated RS-485 (ADM2587E) at 3.3 V | U17 |
+| 14 | −40…+85 °C, ±0.3 °C target with calibration | ADR-022 |
+| 15 | External 2.4 GHz + LTE antennas via U.FL | RF1, RF2 |
 
 ---
 
-## 5. Blocking findings (summary)
+## 4. Resolved design-review findings
 
-These are detailed in [design-review-2026-12-05.md](design-review-2026-12-05.md). Treat them as
-“verify and resolve in EasyEDA”, not as final verdicts.
-
-| ID | Priority | Finding |
+| ID | Finding | Resolution |
 |---|---|---|
-| DR-01 | **P0** | External SPI bus is not connected to the MCU |
-| DR-02 | **P0** | All four MAX31865 CS lines share the net name `CSx from U5` |
-| DR-03 | **P0** | I²C bus is not connected to the MCU and has no pull-ups |
-| DR-04 | **P0** | W25Q128 `VCC` appears to connect only through C7 to +3.3 V |
-| DR-05 | P1 | W25Q128 `CS#` is labelled `MCP23017GPA4`; no MCP23017 is fitted |
-| DR-06 | P1 | RTC `VBACKUP` has no backup source |
-| DR-07 | P1 | USB VBUS is isolated from the 5 V rail (data-only USB?) |
-| DR-08 | P1 | No 24 V input fuse / TVS / reverse-polarity protection |
-| DR-09 | P1 | RTD inputs have only a differential capacitor; no series/ESD review |
-| DR-10 | P2 | U3 exposed pad (pin 33) is not shown tied to GND in the extracted netlist |
-| DR-11 | P2 | VDD3P3 filter input (L4.1 / C13 / C15) appears unconnected to +3.3 V |
+| DR-01 | SPI not connected | GPIO4/5/6 |
+| DR-02 | Shared MAX31865 CS | MCP23017 GPA0–GPA3 |
+| DR-03 | I²C not connected / no pull-ups | GPIO0/1, R41/R42 |
+| DR-04 | Flash VCC through C7 | U5.VCC on +3V3, C77 to GND |
+| DR-05 | Flash CS from missing MCP23017 | FLASH_CS on U16 GPA4 |
+| DR-06 | RTC no backup | ML621 BT1 (temperature-limited) |
+| DR-07 | USB VBUS isolated | TPS2121 mux, USB service mode |
+| DR-08 | No 24 V protection | F1/D3/Q1/D4 |
+| DR-09 | Minimal RTD protection | Review item; differential cap fitted |
+| DR-10 | EP not grounded | U3.33 on GND |
+| DR-11 | VDD3P3 filter unconnected | L7/C66–C70 on +3V3/VDDA_3V3 |
 
 ---
 
-## 6. Readiness checklist
+## 5. Readiness checklist
 
-- [x] MCU selected and placed
-- [x] Power tree drawn
-- [x] USB-C and ESD drawn
-- [x] 2.4 GHz matching and antenna connector drawn
-- [x] Four MAX31865 channels drawn
-- [x] BME280 and RTC drawn
-- [x] W25Q128 drawn
-- [ ] SPI bus assigned to MCU GPIOs
-- [ ] Unique CS per MAX31865
-- [ ] I²C bus assigned and pulled up
-- [ ] Flash supply and CS verified
-- [ ] RTC backup supply defined
-- [ ] 24 V input protection defined
-- [ ] LTE modem and RS-485 added
-- [ ] UART allocation resolved (service vs LTE vs RS-485)
-- [ ] GPIO budget resolved (expander/decoder decision)
-- [ ] Schematic ERC clean
+- [x] MCU, power tree, USB, RF drawn
+- [x] Four MAX31865 channels, BME280, RTC, flash drawn
+- [x] SPI/I²C assigned, unique CS, flash supply/CS fixed
+- [x] RTC backup defined
+- [x] 24 V input protection defined
+- [x] LTE and RS-485 added
+- [x] UART and GPIO budget resolved
+- [x] KiCad ERC clean
+- [ ] EasyEDA updated to rev B and netlist parity confirmed
+- [ ] Custom footprints (A7672E, RV-3032-C7) available
 - [ ] PCB layout started
 - [ ] Firmware architecture and bring-up plan written
 
 ---
 
-## 7. Next gate
+## 6. Next gate
 
 Do not start PCB placement until:
 
-1. DR-01, DR-02, DR-03 and DR-04 are resolved or explicitly waived.
-2. The GPIO and UART maps are frozen in [pinmap.md](pinmap.md).
-3. The power input protection and RTC backup decisions are recorded in
-   [decisions.md](decisions.md).
-4. The BOM is checked for LCSC stock and assembly class.
-
-The detailed action list is in [todo.md](todo.md).
+1. The EasyEDA netlist matches `hardware/cch01.net`.
+2. The two custom footprints exist.
+3. LCSC codes for the new parts are confirmed.
+4. The remaining P1 items in [todo.md](todo.md) that affect layout are closed or waived.

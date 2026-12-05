@@ -1,0 +1,3 @@
+(sym_lib_table
+  (lib (name "cch01")(type "KiCad")(uri "${KIPRJMOD}/cch01.kicad_sym")(options "")(descr "CCH-01 generated symbols"))
+)

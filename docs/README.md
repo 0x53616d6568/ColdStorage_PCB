@@ -16,6 +16,8 @@ and track what is still open.
 | 6 | [bom.md](bom.md) | Key parts, LCSC codes and passive groups |
 | 7 | [decisions.md](decisions.md) | Why the design looks the way it does |
 | 8 | [validation.md](validation.md) | How the board will be tested and calibrated |
+| 9 | [design-evidence.md](design-evidence.md) | Datasheet citations behind every pin-to-net assignment |
+| 10 | [easyeda-change-spec.md](easyeda-change-spec.md) | Change list that brings the EasyEDA schematic to rev B |
 
 ## Status vocabulary
 
@@ -31,6 +33,31 @@ and track what is still open.
 The current documents are based on the EasyEDA backup
 `Cold Storage_backup/Cold Storage_2026-12-05-19-54.epro2` (editor `3.2.209`). The live project
 file is `Cold Storage.eprj2`; if the two differ, the live file wins.
+
+## Generated hardware design artifacts
+
+The KiCad artefacts in `hardware/` are generated from the authoritative model
+`hardware/cch01_design.py` by `hardware/generate_schematic.py`:
+
+| Artifact | Purpose |
+|---|---|
+| `hardware/cch01.kicad_sch` | Generated schematic (A0 page, 23 block outlines) |
+| `hardware/cch01.kicad_sym` + `hardware/sym-lib-table` | Generated `cch01` symbol library |
+| `hardware/cch01.net` | Generated KiCad netlist |
+| `hardware/cch01-bom.csv`, `hardware/cch01-bom-summary.csv` | Generated BOM |
+| `hardware/cch01-connections.md`, `hardware/cch01-design-report.md` | Generated pin/net reports |
+| `hardware/generate_easyeda_spec.py` | Generates [easyeda-change-spec.md](easyeda-change-spec.md) |
+
+Regenerate with:
+
+```sh
+cd hardware
+python generate_schematic.py
+python generate_easyeda_spec.py
+```
+
+The EasyEDA Pro project (`Cold Storage.eprj2`) has not yet been updated to rev B; the change list is
+in [easyeda-change-spec.md](easyeda-change-spec.md).
 
 ## Conventions
 

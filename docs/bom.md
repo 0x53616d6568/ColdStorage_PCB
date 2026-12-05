@@ -1,12 +1,14 @@
-# Bill of materials — CCH-01
+# Bill of materials — CCH-01 rev B
 
-**Snapshot:** 5 December 2026, extracted from the EasyEDA backup
-`Cold Storage_2026-12-05-19-54.epro2`.
+**Source of truth:** `hardware/cch01-bom.csv` (one row per part) and
+`hardware/cch01-bom-summary.csv` (grouped by value/footprint), both generated from
+`hardware/cch01_design.py`.
 **Manufacturing target:** JLCPCB assembly.
-**Status:** functional baseline; LCSC stock and assembly class must be checked before ordering.
+**Status:** rev-B baseline. LCSC stock and assembly class must be checked before ordering; the
+LCSC codes below are the known baseline codes and are **not** yet confirmed for every new part.
 
-> The authoritative BOM is the EasyEDA Pro export. This document records the key parts and the
-> passive groups so the design intent is reviewable without opening the project.
+> This document records the key parts and passive groups so the design intent is reviewable
+> without opening the project. The generated CSVs are authoritative for refs and quantities.
 
 ---
 
@@ -14,22 +16,40 @@
 
 | Ref | Manufacturer part | LCSC | Package | Function | Notes |
 |---|---|---|---|---|---|
-| U1 | `LMR38020FSQDDARQ1` | C20345530 | SOP-8 | 24 V → 5 V synchronous buck | 4.2–80 V input, 2 A |
-| U4 | `TLV76733QWDRBRQ1` | C5220143 | SON-8 (3×3) | 5 V → 3.3 V LDO | 1 A, 16 V |
-| U3 | `ESP32-C3FN4` | C2848860 | QFN-32-EP (5×5) | MCU, RISC-V, 4 MB flash | Fixed; see pin map |
-| U2, U6, U7, U8 | `MAX31865ATP+T` | C118474 | QFN-20-EP (5×5) | PT1000 RTD front end ×4 | 3-wire wiring |
-| U5 | `W25Q128JVSIQ` | C97521 | SOIC-8-208mil | 16 MB SPI NOR log storage | Supply/CS review |
-| U10 | `BME280` | C92489 | LGA-8 (2.5×2.5) | Temperature / RH / pressure | I²C mode |
-| U11 | `RV-3032-C7-32.768kHz-2.5PPM-TA-QC` | C5127802 | SMD3215-8P | Battery-backed RTC | Backup source TBD |
-| X1 | `X322540MMB4SI` | C5210647 | SMD3225-4P | 40 MHz crystal | 10 pF load, ±10 ppm |
-| USB1 | `HH 16P TYPE-C (Y495)` | C52209111 | SMD | USB-C receptacle | 16-pin, right-angle |
-| RF1 | `BWIPX-1-001E` | C496552 | SMD | U.FL / I-PEX antenna connector | 2.4 GHz |
-| D1 | `USBLC6-2SC6` | C323793 | SOT-23-6 | USB D+/D− ESD protection | |
-| D2 | `SMF5.0A` | C132591 | SOD-123 | VBUS transient clamp | 5 V stand-off |
-| SW2, SW3 | `TS-1088-AR02016` | C720477 | SMD 4×3 mm | Tact switches | Reset / BOOT |
-| CN5–CN8 | `XY2500R-G-3.5-3P` | C880573 | 3.5 mm, 3-pin | PT1000 probe connectors | 3-wire |
+| U1 | `LMR38020FSQDDARQ1` | C20345530 | HSOP-8 | 24 V → 5 V synchronous buck | 4.2–80 V in, 2 A, 400 kHz |
+| U2, U6, U7, U8 | `MAX31865ATP+T` | C118474 | TQFN-20 EP | PT1000 RTD front end ×4 | 3-wire, 4.02 kΩ RREF |
+| U3 | `ESP32-C3FN4` | C2848860 | QFN-32 EP | MCU, RISC-V, 4 MB flash | Fixed; frozen pin map |
+| U4 | `TLV76733QWDRBRQ1` | C5220143 | VSON-8 | 5 V → 3.3 V LDO | 1 A, fixed 3.3 V |
+| U5 | `W25Q128JVSIQ` | C97521 | SOIC-8 | 16 MB SPI NOR log | CS from MCP23017 |
+| U10 | `BME280` | C92489 | LGA-8 | T / RH / pressure | I²C 0x76 |
+| U11 | `RV-3032-C7-32.768kHz-2.5PPM-TA-QC` | C5127802 | SMD 3215-8P | Battery-backed RTC | I²C 0x51; ML621 backup |
+| U12 | `A7672E` | TBD | LCC-124 | LTE Cat-1 modem | Custom footprint |
+| U13 | `TPS2121RUXR` | TBD | VQFN-HR-12 | 5 V / USB power mux | IN1 = 5 V buck priority |
+| U14 | `TPS62130ARGTR` | TBD | VQFN-16 | 5 V → 4.0 V LTE buck | 2.5 MHz, 2.2 µH |
+| U15 | `TXS0108EPWR` | TBD | TSSOP-20 | 1.8 V ↔ 3.3 V level shift | VCCA = A7672E VDD_1V8 |
+| U16 | `MCP23017-E/SS` | TBD | SSOP-28 | I²C GPIO expander | 0x20; CS + modem control |
+| U17 | `ADM2587E` | TBD | SOIC-20W | Isolated RS-485 transceiver | 3.3 V VDD, integrated DC-DC |
+| X1 | `X322540MMB4SI` | C5210647 | 3225-4P | 40 MHz crystal | 15 pF loads, no series L |
+| USB1 | `USB-C 16P` | C52209111 | SMD | USB-C receptacle | USB 2.0 device |
+| RF1, RF2 | `BWIPX-1-001E` | C496552 | SMD | U.FL antenna connectors | 2.4 GHz + LTE |
+| D1, D5, D6 | `USBLC6-2SC6` | C323793 | SOT-23-6 | USB / SIM ESD | D5/D6 replace ESDA6V1W5 |
+| D2 | `SMF5.0A` | C132591 | SOD-123 | USB VBUS TVS | 5 V stand-off |
+| D3 | `SMBJ33A` | TBD | SMB | 24 V TVS | 33 V stand-off |
+| D4 | `BZT52C15` | TBD | SOD-123 | Reverse-FET gate clamp | 15 V |
+| D7 | `SM712` | TBD | SOT-23 | RS-485 bus TVS | Asymmetric |
+| D8 | `SMBJ5.0A` | TBD | SMB | LTE VBAT TVS | Clamp < 10 V |
+| Q1 | `DMP6023LE` | TBD | SOT-223 | Reverse-polarity P-FET | S in, D out |
+| Q2, Q3 | `2N7002` | TBD | SOT-23 | PWRKEY / RESET open-drain | Isolate 4 V domain |
+| F1 | 1.5 A slow fuse | TBD | 1206 | 24 V input fuse | |
+| BT1 | `ML621` 3.0 V 5.8 mAh | TBD | Holder | RTC backup | −20…+60 °C only |
+| SW2, SW3 | `TS-1088-AR02016` | C720477 | SMD | Reset / BOOT buttons | |
+| J1 | 24 V terminal | TBD | 5.08 mm 2-pin | 24 V input | |
+| J2 | 2-pin header | TBD | 2.54 mm | RS-485 termination jumper | |
+| J3 | `JAE SF72S006` | TBD | SIM 2FF | SIM socket + card detect | |
+| J4 | RS-485 terminal | TBD | 5.08 mm 3-pin | A / B / ISO_GND | |
+| CN5–CN8 | `XY2500R-G-3.5-3P` | C880573 | 3.5 mm 3-pin | PT1000 probe connectors | 3-wire |
 
-> `U9` is not used in this snapshot. The designator sequence is U1–U8, U10, U11.
+> `U9` is reserved and unused. The designator sequence is U1–U8, U10–U17.
 
 ---
 
@@ -37,23 +57,23 @@
 
 | Ref | Part | Interface | Pinout / use |
 |---|---|---|---|
-| USB1 | USB-C 16-pin | Native USB 2.0 device | VBUS, GND, D+, D−, CC1, CC2, SBU (NC) |
-| RF1 | U.FL / I-PEX | 2.4 GHz antenna | SIG, GND |
-| CN5 | 3-pin terminal | PT1000 channel 1 | `A1_1`, `A2_1`, `B_1` |
-| CN6 | 3-pin terminal | PT1000 channel 2 | `A1_2`, `A2_2`, `B_2` |
-| CN7 | 3-pin terminal | PT1000 channel 3 | `A1_3`, `A2_3`, `B_3` |
-| CN8 | 3-pin terminal | PT1000 channel 4 | `A1_4`, `A2_4`, `B_4` |
-| — | 4-pin header (not in BOM) | UART0 service | GND / ESP_TX / ESP_RX / 3V3 ref |
+| USB1 | USB-C 16-pin | Native USB 2.0 device | VBUS, GND, D+, D−, CC1, CC2; SBU no-connect |
+| RF1 | U.FL | 2.4 GHz antenna | SIG, GND |
+| RF2 | U.FL | LTE antenna | SIG, GND |
+| J1 | 5.08 mm 2-pin | 24 V input | `VIN_24V`, `GND` |
+| J2 | 2.54 mm 2-pin | RS-485 termination | Fits the 120 Ω `R64` |
+| J3 | JAE SF72S006 | SIM | VDD, RST, CLK, GND, VPP, I/O, CSW/DSW |
+| J4 | 5.08 mm 3-pin | RS-485 | `RS485_A`, `RS485_B`, `ISO_GND` |
+| CN5–CN8 | 3.5 mm 3-pin | PT1000 | `A1_x`, `A2_x`, `B_x` |
+| TP1–TP8 | 1.0 mm pad | Test points | GND, 3V3, 5V, 4V, SDA, SCL, 485A, 485B |
 
 ### 3-wire RTD mapping
 
-Each channel uses the MAX31865 3-wire configuration:
-
 | Connector pin | Net | MAX31865 pin |
 |---:|---|---|
-| 1 | `A1_x` | `FORCE+` + `FORCE2` |
-| 2 | `A2_x` | `RTDIN+` |
-| 3 | `B_x` | `RTDIN−` + `FORCE−` |
+| 1 | `RTDx_A1` | `FORCE+` + `FORCE2` |
+| 2 | `RTDx_A2` | `RTDIN+` |
+| 3 | `RTDx_B` | `RTDIN−` + `FORCE−` |
 
 Confirm the connector pin numbering against the selected connector datasheet and the probe
 assembly before building cables.
@@ -62,41 +82,58 @@ assembly before building cables.
 
 ## 3. Passive groups
 
-### Capacitors — 36 total
+Exact refs are in `hardware/cch01-bom.csv`. Grouped summary:
 
-| Value / rating | Package | LCSC | Qty | Refs | Use |
-|---|---|---|---:|---|---|
-| 100 nF 50 V | 0402 | C5137492 | 14 | C2, C4, C7, C10, C13, C19, C25, C26, C28, C29, C31, C32, C34, C35 | Local decoupling |
-| 10 nF 10 V | 0201 | C76941 | 5 | C18, C27, C30, C33, C36 | RTD differential / bias |
-| 1 µF 6.3 V | 0306 | C2232558 | 7 | C14, C16, C17, C20, C21, C22, C23 | Rail / EN / VBUS |
-| 4.7 µF 50 V | 0805 | C7467127 | 1 | C1 | 24 V input |
-| 4.7 µF 50 V | 1206 | C29823 | 1 | C24 | 3.3 V output |
-| 22 µF 50 V | 2220 | C784103 | 2 | C5, C6 | 5 V bulk |
-| 1 µF 25 V | 0603 | C307479 | 1 | C3 | LDO input |
-| 10 µF 16 V | 0805 | C54829598 | 1 | C15 | 3.3 V bulk |
-| 15 pF 50 V | 0402 | C696887 | 2 | C8, C9 | Crystal load |
-| 1.5 pF 50 V | 0201 | C161414 | 2 | C11, C12 | RF matching |
+### Capacitors
 
-### Resistors — 22 total
+| Value | Package | Qty | Use |
+|---|---|---:|---|
+| 100 nF | 0402 | 34 | Local decoupling |
+| 10 µF | 0805 | 9 | Rail bulk |
+| 22 µF | 1206 | 6 | Buck output / VSYS bulk |
+| 1 µF | 0402 | 7 | Rail / EN / SS |
+| 10 nF | 0402 | 5 | RTD differential |
+| 15 pF | 0402 | 2 | 40 MHz crystal load |
+| 1.5 pF | 0402 | 2 | 2.4 GHz match |
+| 10 µF / 50 V | 1206 | 3 | 24 V input |
+| 3.3 nF | 0402 | 1 | TPS62130A SS |
+| 33 pF | 0402 | 1 | LTE VBAT |
+| 10 pF | 0402 | 1 | LTE VBAT |
+| 330 µF | 6.3×7.7 elec | 1 | LTE burst bulk |
+| 100 µF | 1210 | 1 | LTE bulk |
+| 0.1 F 5.5 V | 1210 | 1 (DNP) | Supercap alternative to ML621 |
 
-| Value | Package | LCSC | Qty | Refs | Use |
-|---|---|---|---:|---|---|
-| 10 kΩ ±1 % | 01005 | C270305 | 12 | R7–R14, R16, R18, R20, R22 | Pull-ups / straps |
-| 4.02 kΩ ±0.1 % | 0603 | C491130 | 4 | R15, R17, R19, R21 | MAX31865 reference |
-| 100 kΩ ±5 % | 0402 | C2906883 | 2 | R1, R4 | Enable / PG pull-up |
-| 25.5 kΩ ±1 % | 0402 | C2998160 | 1 | R2 | Buck RT |
-| 24.9 kΩ ±1 % | 0402 | C138027 | 1 | R3 | Buck feedback |
-| 5.1 kΩ ±0.5 % | 0201 | C319556 | 2 | R5, R6 | USB-C CC pull-downs |
+### Resistors
 
-### Inductors / ferrites — 5 total
+| Value | Package | Qty | Use |
+|---|---|---:|---|
+| 10 kΩ | 0402 | 13 | Pull-ups / straps |
+| 100 kΩ | 0402 | 10 | Dividers / enables |
+| 4.7 kΩ | 0402 | 2 | I²C pull-ups |
+| 5.1 kΩ | 0402 | 2 | USB-C CC pull-downs |
+| 4.02 kΩ 0.1 % | 0603 | 4 | MAX31865 reference |
+| 64.9 kΩ | 0402 | 1 | LMR38020 RT (400 kHz) |
+| 24.9 kΩ | 0402 | 1 | LMR38020 FB bottom |
+| 6.8 kΩ | 0402 | 1 | LMR38020 EN divider |
+| 36 kΩ | 0402 | 1 | TPS2121 ILIM (~3 A) |
+| 150 kΩ | 0402 | 1 | 5 V PG divider |
+| 330 kΩ | 0402 | 1 | TPS62130A FB top |
+| 82.5 kΩ | 0402 | 1 | TPS62130A FB bottom |
+| 680 kΩ 1 % | 0402 | 1 | VBAT_ADC divider top |
+| 470 kΩ 1 % | 0402 | 1 | VBAT_ADC divider bottom |
+| 680 Ω | 0402 | 2 | RS-485 bias |
+| 0 Ω | 0402 | 1 | LTE antenna series |
+| 120 Ω | 0402 | 1 (DNP) | RS-485 termination via J2 |
 
-| Value | Package | LCSC | Qty | Refs | Use |
-|---|---|---|---:|---|---|
-| 1.8 nH | 0603 | C1026 | 1 | L1 | Buck switch node |
-| 24 nH | 0201 | C335649 | 1 | L2 | Crystal |
-| 2.4 nH | 0201 | C98042 | 1 | L3 | 2.4 GHz matching |
-| 2 nH | 0201 | C86125 | 1 | L4 | VDD3P3 filter |
-| 120 Ω @ 100 MHz | 0603 | C14709 | 1 | L5 | VBUS ferrite |
+### Inductors / ferrites
+
+| Value | Package | Qty | Use |
+|---|---|---:|---|
+| 22 µH | 1210 | 1 | 5 V buck |
+| 2.2 µH | 1210 | 1 | 4 V buck |
+| 2.4 nH | 0402 | 1 | 2.4 GHz match |
+| 600 Ω @ 100 MHz | 0603 | 1 | VDDA filter |
+| `BLM21PG300SN1D` | 0805 | 1 | LTE VBAT ferrite |
 
 ---
 
@@ -104,14 +141,13 @@ assembly before building cables.
 
 | Function | Status | Notes |
 |---|---|---|
-| LTE modem | Not selected | SIMCom A7672E family direction; exact suffix, supply, SIM, RF |
-| RS-485 transceiver | Not selected | 3.3 V, DE/RE, ESD, termination, isolation decision |
-| GPIO expander | Conditional | MCP23017 or 74HC138 decoder |
-| RTC backup | Not selected | Coin cell, rechargeable cell or supercapacitor |
-| 24 V input protection | Not selected | Fuse/PTC, TVS, reverse-polarity, common-mode choke |
-| UART service header | Not in BOM | 4-pin 3.3 V header; pitch and temperature rating TBD |
-| Test points | Not selected | 3V3, GND, SDA, SCL, SPI, UART, RF |
-| Enclosure / probes | Not selected | Mechanical, cable, IP rating |
+| LCSC codes for new parts | **Open** | MCP23017, ADM2587E, A7672E, TPS2121, TPS62130A, TXS0108E, ML621, SM712, 2N7002, DMP6023LE, SMBJ parts, fuse, connectors |
+| A7672E exact variant | **Open** | Band set and suffix |
+| 24 V input protection values | Provisional | F1/D3/Q1/D4 chosen; verify against the installation surge spec |
+| RS-485 isolation rating | Provisional | ADM2587E; verify working voltage vs installation |
+| RTC backup | Chosen | ML621, but limited to −20…+60 °C; supercap `C56` is DNP alternative |
+| Probe assembly | **Open** | Cable, sheath, connector IP rating |
+| Enclosure / mounting | **Open** | Mechanical, IP rating |
 
 ---
 
@@ -120,7 +156,10 @@ assembly before building cables.
 1. Check the manufacturer datasheet, exact package and EasyEDA footprint before ordering.
 2. Check the LCSC part number and current stock; “similar” part numbers are not interchangeable.
 3. Confirm the JLCPCB assembly class (Basic vs Extended) and the assembly fee impact.
-4. Confirm the operating-temperature range for every part used in the cold chamber.
+4. Confirm the operating-temperature range for every part used in the cold chamber. The ML621
+   backup cell and the electrolytic `C97` are the two parts to check first.
 5. Confirm the lifecycle status; avoid NRND parts for a production design.
-6. For polarized parts (USB-C, electrolytics, diodes, LEDs), check the JLCPCB rotation/orientation
-   in the CPL file.
+6. For polarized parts (USB-C, electrolytics, diodes), check the JLCPCB rotation/orientation in
+   the CPL file.
+7. Two footprints are custom and must come from the EasyEDA library or be created before layout:
+   `Package_LCC:A7672E_LCC-124` and `Package_SON:MicroCrystal_RV-3032-C7`.

@@ -30,13 +30,21 @@ When a decision changes, do not rewrite the old entry. Add a new one and mark th
 | ADR-006 | W25Q128 16 MB SPI NOR for local logs | Confirmed |
 | ADR-007 | USB-C native USB + UART0 service header | Confirmed |
 | ADR-008 | 24 V → 5 V → 3.3 V power tree | Confirmed |
-| ADR-009 | LTE Cat-1 modem for remote upload | Proposed |
-| ADR-010 | RS-485 for local wired integration | Proposed |
-| ADR-011 | GPIO expansion strategy | Open |
-| ADR-012 | USB power and data role | Open |
-| ADR-013 | RTC backup source | Open |
-| ADR-014 | Log retention and record format | Open |
-| ADR-015 | UART allocation | Open |
+| ADR-009 | LTE Cat-1 modem for remote upload | Resolved by ADR-016 |
+| ADR-010 | RS-485 for local wired integration | Resolved by ADR-017 |
+| ADR-011 | GPIO expansion strategy | Resolved by ADR-018 |
+| ADR-012 | USB power and data role | Resolved by ADR-019 |
+| ADR-013 | RTC backup source | Resolved by ADR-020 |
+| ADR-014 | Log retention and record format | Open (firmware) |
+| ADR-015 | UART allocation | Resolved by ADR-021 |
+| ADR-016 | A7672E LTE Cat-1 with 4 V buck and level shift | Confirmed |
+| ADR-017 | Isolated RS-485 with ADM2587E | Confirmed |
+| ADR-018 | MCP23017 GPIO expander and allocation | Confirmed |
+| ADR-019 | USB service-mode power mux (TPS2121) | Confirmed |
+| ADR-020 | ML621 RTC backup with internal trickle charger | Confirmed (temperature-limited) |
+| ADR-021 | UART: USB Serial/JTAG service, UART0 RS-485, UART1 LTE | Confirmed |
+| ADR-022 | −40…+85 °C, ±0.3 °C accuracy target and calibration | Confirmed (target) |
+| ADR-023 | 24 V input protection | Confirmed |
 
 ---
 
@@ -251,7 +259,7 @@ and a future LTE modem needs a supply that can survive transmit current peaks.
 
 ## ADR-009 — LTE Cat-1 modem for remote upload
 
-**Status:** Proposed
+**Status:** Resolved by ADR-016
 **Date:** 5 December 2026
 
 ### Context
@@ -278,7 +286,7 @@ the ESP32-C3 2.4 GHz Wi-Fi/BLE antenna.
 
 ## ADR-010 — RS-485 for local wired integration
 
-**Status:** Proposed
+**Status:** Resolved by ADR-017
 **Date:** 5 December 2026
 
 ### Context
@@ -303,7 +311,7 @@ and bias options, and ESD/surge protection.
 
 ## ADR-011 — GPIO expansion strategy
 
-**Status:** Open
+**Status:** Resolved by ADR-018
 **Date:** 5 December 2026
 
 ### Context
@@ -336,7 +344,7 @@ crystal and flash. See [pinmap.md](pinmap.md).
 
 ## ADR-012 — USB power and data role
 
-**Status:** Open
+**Status:** Resolved by ADR-019
 **Date:** 5 December 2026
 
 ### Context
@@ -366,7 +374,7 @@ power or charge from it.
 
 ## ADR-013 — RTC backup source
 
-**Status:** Open
+**Status:** Resolved by ADR-020
 **Date:** 5 December 2026
 
 ### Context
@@ -425,7 +433,7 @@ are stored. Power loss during a write can corrupt the log if the format is naive
 
 ## ADR-015 — UART allocation
 
-**Status:** Open
+**Status:** Resolved by ADR-021
 **Date:** 5 December 2026
 
 ### Context
@@ -449,6 +457,199 @@ The ESP32-C3 has **UART0** and **UART1** only. UART0 is currently the service he
 
 - The choice changes the connector, the pin map and the firmware architecture.
 - Whatever is chosen, two active transmitters must never drive the same net.
+
+---
+
+## ADR-016 — A7672E LTE Cat-1 with 4 V buck and level shift
+
+**Status:** Confirmed
+**Date:** 6 December 2026
+**Resolves:** ADR-009
+
+### Decision
+
+Use a **SIMCom A7672E** Cat-1 module (`U12`, 124-pin LCC) with:
+
+- Dedicated **TPS62130A** 5 V → 4.0 V buck (`U14`) for `VBAT` (3.4–4.2 V, 2 A peak), 330 µF +
+  100 µF + ceramics, and an `SMBJ5.0A` TVS (`D8`).
+- `VBAT_ADC` divider `R58`/`R59` (680 k/470 k) to pin 51.
+- `PWRKEY`/`RESET` driven by **2N7002** open-drain NMOS (`Q2`/`Q3`) from the MCP23017, so the
+  4 V module domain is isolated from the 3.3 V GPIO.
+- UART and status through a **TXS0108E** (`U15`), `VCCA` = A7672E `VDD_1V8` (pin 15, 1.8 V),
+  `VCCB` = 3.3 V.
+- `JAE SF72S006` SIM socket (`J3`) with card detect, plus two `USBLC6-2SC6` ESD arrays.
+- LTE U.FL antenna `RF2` with a 0 Ω series and DNP shunt placeholders.
+
+### Consequences
+
+- The 5 V buck (LMR38020, 2 A) is close to the A7672E 2 A GSM-class peak; Cat-1 average/peak is
+  lower and the 330 µF bulk covers bursts. Verify with a transmit-current test.
+- The A7672E 124-pin LCC footprint is custom and must be created or imported.
+- The 1.8 V UART crossover is fixed: module TXD (pin 9) → `LTE_UART_RX`, module RXD (pin 10) →
+  `LTE_UART_TX`.
+- Antenna coexistence with the 2.4 GHz radio must be validated.
+
+---
+
+## ADR-017 — Isolated RS-485 with ADM2587E
+
+**Status:** Confirmed
+**Date:** 6 December 2026
+**Resolves:** ADR-010
+
+### Decision
+
+Use the **ADM2587E** integrated isolated RS-485 transceiver (`U17`) at the board edge:
+
+- Powered from **3.3 V**, not 5 V: logic `VIH = 0.7 × VDD`; at 5 V that is 3.5 V, which the
+  ESP32-C3 cannot drive.
+- `VISOOUT` (pin 12) tied to `VISOIN` (pin 19) per the datasheet; isolated 3.3 V on `VISO_3V3`.
+- `DE` and `/RE` tied together to `RS485_DE` (GPIO3) with a 100 kΩ pull-down.
+- 120 Ω termination `R64` selectable with jumper `J2`; 680 Ω bias `R65`/`R66`; `SM712` bus TVS
+  `D7`.
+- Connector `J4` = A / B / `ISO_GND`.
+
+### Consequences
+
+- The isolated ground domain (`ISO_GND`) is separate from `GND`; layout must keep the barrier.
+- The 120 Ω termination is DNP by default and fitted only at a physical bus end.
+- The 100 kΩ pull-down keeps the driver disabled at boot, so the UART0 ROM log cannot reach the
+  bus. For production, set `EFUSE_UART_PRINT_CONTROL=3`.
+- Isolation working voltage must be checked against the installation.
+
+---
+
+## ADR-018 — MCP23017 GPIO expander and allocation
+
+**Status:** Confirmed
+**Date:** 6 December 2026
+**Resolves:** ADR-011
+
+### Decision
+
+Use an **MCP23017-E/SS** (`U16`) at I²C `0x20` (`A0`/`A1`/`A2` = GND) for slow signals:
+
+- GPA0–GPA3 → `RTD1_CS`–`RTD4_CS`; GPA4 → `FLASH_CS`; GPA5/GPA6 → LTE PWRKEY/RESET gates;
+  GPA7 → `RTC_INT`.
+- GPB0–GPB6 → LTE status/netlight/RI, power-mux status, 5 V power-good, LTE power-enable,
+  LTE power-good; GPB7 spare.
+- `INTA` → `MCP_INT` (GPIO2). `INTB` is **no-connect**: both outputs default to active driver,
+  so tying them together would short two outputs.
+- `/RESET` pulled up by `R55` 10 kΩ.
+
+### Consequences
+
+- The expander is not used for SPI clock/data or UART timing.
+- All expander outputs default to inputs at power-up, so they do not fight the strapping pins.
+- Firmware must configure the expander before using any chip select.
+
+---
+
+## ADR-019 — USB service-mode power mux (TPS2121)
+
+**Status:** Confirmed
+**Date:** 6 December 2026
+**Resolves:** ADR-012
+
+### Decision
+
+Keep the 24 V primary input and add a **TPS2121** power mux (`U13`):
+
+- `IN1` = 5 V buck (`VOUT_5V`), `IN2` = USB VBUS; `PR1` → `IN1` selects 5 V priority.
+- `OUT` = `VSYS`, feeding the 3.3 V LDO and the 4 V LTE buck.
+- `CP2` → GND disables the comparator; `OV1`/`OV2` → GND disables OVP.
+- `ILIM` = 36 kΩ ≈ 3 A; `C_SS` = 100 nF.
+- `ST` is open-drain pulled up to `OUT`; a 100 k/100 k divider gives `PWRMUX_ST` so the
+  MCP23017 input never sees 5 V.
+
+### Consequences
+
+- The board can run from USB in service mode, with automatic switchover to the 24 V path.
+- USB VBUS still needs the `SMF5.0A` TVS and the `USBLC6-2SC6` data ESD.
+- The 5 V buck must not be back-driven; TPS2121 blocks reverse current.
+
+---
+
+## ADR-020 — ML621 RTC backup with internal trickle charger
+
+**Status:** Confirmed, temperature-limited
+**Date:** 6 December 2026
+**Resolves:** ADR-013
+
+### Decision
+
+Use a solderable rechargeable **ML621** cell (`BT1`, 3.0 V, 5.8 mAh) on the RV-3032-C7
+`VBACKUP` pin, charged by the RTC's internal trickle charger (`TCM` = 3.0 V, `TCR` = 2 kΩ).
+
+### Consequences
+
+- The ML621 is rated **−20…+60 °C**, so RTC backup is not guaranteed across the −40…+85 °C
+  product range. Document this clearly; the RTC itself still runs on the main rail.
+- A DNP 0.1 F 5.5 V supercapacitor (`C56`) is provided as a wide-temperature alternative, at the
+  cost of much shorter hold-up.
+- Charging current and backup current must be measured; see [validation.md](validation.md).
+
+---
+
+## ADR-021 — UART: USB Serial/JTAG service, UART0 RS-485, UART1 LTE
+
+**Status:** Confirmed
+**Date:** 6 December 2026
+**Resolves:** ADR-015
+
+### Decision
+
+- Service/flashing/console: **USB Serial/JTAG** (GPIO18/19), no UART.
+- **UART0** (GPIO20/21) → RS-485 (`RS485_RXD`/`RS485_TXD`).
+- **UART1** (GPIO7 TX / GPIO10 RX) → LTE, through the TXS0108E.
+- Remove the 4-pin UART0 service header.
+
+### Consequences
+
+- Both field buses get a hardware UART; the old service header is gone.
+- The `RS485_DE` pull-down keeps the bus quiet during the UART0 ROM boot log.
+- Factory fixtures must use USB, not a UART header.
+
+---
+
+## ADR-022 — −40…+85 °C, ±0.3 °C accuracy target and calibration
+
+**Status:** Confirmed (target)
+**Date:** 6 December 2026
+
+### Decision
+
+Design and validate the RTD path for **−40…+85 °C** with a **±0.3 °C system accuracy target**.
+The 4.02 kΩ 0.1 % reference and the MAX31865 are the baseline; absolute accuracy is achieved by
+per-channel calibration against a traceable reference.
+
+### Consequences
+
+- ±0.3 °C over the full range is tighter than the MAX31865 + 0.1 % RREF budget alone; a
+  higher-precision / lower-TCR RREF and a two-point (or multi-point) calibration are required.
+- Calibration coefficients are stored per channel in non-volatile memory.
+- The BME280 is not a compliance sensor; the external PT1000 probes are.
+- The ML621 backup cell is outside the range (ADR-020).
+
+---
+
+## ADR-023 — 24 V input protection
+
+**Status:** Confirmed
+**Date:** 6 December 2026
+**Resolves part of:** ADR-008
+
+### Decision
+
+Add, in order: **1.5 A slow fuse** (`F1`), **SMBJ33A TVS** (`D3`), **DMP6023LE P-FET** reverse
+polarity (`Q1`, S to input, D to load, gate pulled low), and a **BZT52C15** gate-source clamp
+(`D4`). The 33 V stand-off TVS is below the LMR38020 80 V absolute maximum.
+
+### Consequences
+
+- Reverse polarity is blocked by the P-FET, not a Schottky, so the drop is small.
+- The 15 V gate clamp protects the DMP6023LE `Vgs` (±20 V max).
+- Surge level depends on the installation; verify against the EMC/surge plan.
 
 ---
 

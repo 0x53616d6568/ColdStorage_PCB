@@ -1,0 +1,185 @@
+Ref,Value,Footprint,Block,DNP,Source,Description
+J1,24V IN,TerminalBlock:TerminalBlock_bornier-2_P5.08mm,PWR_IN,,CCH-01 requirement: 24 V primary input,
+F1,1.5A slow,Fuse:Fuse_1206_3216Metric,PWR_IN,,Input protection: series fuse,
+D3,SMBJ33A,Diode_SMD:D_SMB,PWR_IN,,TVS clamp < 80 V LMR38020 abs max; 33 V standoff,
+Q1,DMP6023LE,Package_TO_SOT_SMD:SOT-223-3_TabPin2,PWR_IN,,"DMP6023LE SOT-223: 1 G, 2/4 D, 3 S; reverse-polarity FET",
+R23,10k,Resistor_SMD:R_0402_1005Metric,PWR_IN,,,Q1 gate pull-down
+D4,BZT52C15,Diode_SMD:D_SOD-123,PWR_IN,,"15 V gate-source clamp, DMP6023LE Vgs max +/-20 V",
+C37,10uF/50V,Capacitor_SMD:C_1206_3216Metric,PWR_IN,,,10uF/50V capacitor
+C38,10uF/50V,Capacitor_SMD:C_1206_3216Metric,PWR_IN,,,10uF/50V capacitor
+C39,100nF,Capacitor_SMD:C_0402_1005Metric,PWR_IN,,,100nF capacitor
+U1,LMR38020FSQDDARQ1,Package_SO:HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm,BUCK5,,LMR38020 Table 6-1,
+R24,100k,Resistor_SMD:R_0402_1005Metric,BUCK5,,,UVLO top
+R25,6.8k,Resistor_SMD:R_0402_1005Metric,BUCK5,,,"UVLO bottom, ~19 V turn-on"
+R26,64.9k,Resistor_SMD:R_0402_1005Metric,BUCK5,,,RT for 400 kHz (LMR38020 Table 8-1)
+R27,100k,Resistor_SMD:R_0402_1005Metric,BUCK5,,,FB top
+R28,24.9k,Resistor_SMD:R_0402_1005Metric,BUCK5,,,"FB bottom, 5.0 V"
+C40,100nF,Capacitor_SMD:C_0402_1005Metric,BUCK5,,,Boot capacitor
+L1,22uH,Inductor_SMD:L_1210_3225Metric,BUCK5,,LMR38020 Table 9-1: 22 uH for 5 V / 400 kHz,
+C41,10uF/50V,Capacitor_SMD:C_1206_3216Metric,BUCK5,,,10uF/50V capacitor
+C42,100nF,Capacitor_SMD:C_0402_1005Metric,BUCK5,,,100nF capacitor
+C43,22uF,Capacitor_SMD:C_1206_3216Metric,BUCK5,,,22uF capacitor
+C44,22uF,Capacitor_SMD:C_1206_3216Metric,BUCK5,,,22uF capacitor
+C45,100nF,Capacitor_SMD:C_0402_1005Metric,BUCK5,,,100nF capacitor
+R29,100k,Resistor_SMD:R_0402_1005Metric,BUCK5,,,PG divider top; 0 V when the 5 V rail is absent (USB mode)
+R30,150k,Resistor_SMD:R_0402_1005Metric,BUCK5,,,"PG divider bottom; 3.0 V at 5 V, valid MCP23017 high"
+U13,TPS2121RUXR,Package_DFN_QFN:Texas_VQFN-HR-12_2x2.5mm_P0.5mm,MUX,,"TPS2121 Pin Functions; PR1=IN1 priority, CP2=GND",
+R31,100k,Resistor_SMD:R_0402_1005Metric,MUX,,,ST divider top
+R32,100k,Resistor_SMD:R_0402_1005Metric,MUX,,,ST divider bottom (5 V -> 2.5 V)
+R33,36k,Resistor_SMD:R_0402_1005Metric,MUX,,,ILIM = 65.2/R^0.861 = 2.98 A (TPS2121 eq. 2)
+C46,100nF,Capacitor_SMD:C_0402_1005Metric,MUX,,,Soft-start / settling
+C47,10uF,Capacitor_SMD:C_0805_2012Metric,MUX,,,10uF capacitor
+C48,100nF,Capacitor_SMD:C_0402_1005Metric,MUX,,,100nF capacitor
+C49,10uF,Capacitor_SMD:C_0805_2012Metric,MUX,,,10uF capacitor
+C50,100nF,Capacitor_SMD:C_0402_1005Metric,MUX,,,100nF capacitor
+C51,22uF,Capacitor_SMD:C_1206_3216Metric,MUX,,,22uF capacitor
+C52,22uF,Capacitor_SMD:C_1206_3216Metric,MUX,,,22uF capacitor
+C53,100nF,Capacitor_SMD:C_0402_1005Metric,MUX,,,100nF capacitor
+U4,TLV76733QWDRBRQ1,Package_SON:VSON-8-1EP_3x3mm_P0.65mm_EP1.65x2.4mm,LDO,,TLV767-Q1 Table 5-1 DRB fixed: SNS tied to OUT,
+C54,10uF,Capacitor_SMD:C_0805_2012Metric,LDO,,,10uF capacitor
+C55,100nF,Capacitor_SMD:C_0402_1005Metric,LDO,,,100nF capacitor
+C57,10uF,Capacitor_SMD:C_0805_2012Metric,LDO,,,10uF capacitor
+C58,1uF,Capacitor_SMD:C_0402_1005Metric,LDO,,,1uF capacitor
+C59,100nF,Capacitor_SMD:C_0402_1005Metric,LDO,,,100nF capacitor
+U14,TPS62130ARGTR,Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm,BUCK4,,TPS62130A Pin Functions; FSW=DEF=GND,
+R34,330k,Resistor_SMD:R_0402_1005Metric,BUCK4,,,"FB top, 4.0 V"
+R35,82.5k,Resistor_SMD:R_0402_1005Metric,BUCK4,,,"FB bottom, 4.0 V"
+R36,100k,Resistor_SMD:R_0402_1005Metric,BUCK4,,,PG pull-up
+R37,100k,Resistor_SMD:R_0402_1005Metric,BUCK4,,,LTE rail default off
+C60,10uF,Capacitor_SMD:C_0805_2012Metric,BUCK4,,,10uF capacitor
+C61,100nF,Capacitor_SMD:C_0402_1005Metric,BUCK4,,,100nF capacitor
+C62,3.3nF,Capacitor_SMD:C_0402_1005Metric,BUCK4,,,Soft start
+L6,2.2uH,Inductor_SMD:L_1210_3225Metric,BUCK4,,TPS62130A recommended 2.2 uH,
+C63,22uF,Capacitor_SMD:C_1206_3216Metric,BUCK4,,,22uF capacitor
+C64,22uF,Capacitor_SMD:C_1206_3216Metric,BUCK4,,,22uF capacitor
+C65,100nF,Capacitor_SMD:C_0402_1005Metric,BUCK4,,,100nF capacitor
+U3,ESP32-C3FN4,Package_DFN_QFN:QFN-32-1EP_5x5mm_P0.5mm_EP3.7x3.7mm,ESP,,ESP32-C3 Table 2-1; frozen pin map,
+L7,Ferrite 600R@100MHz,Inductor_SMD:L_0603_1608Metric,ESP,,ESP32-C3 VDDA supply filter,
+C66,10uF,Capacitor_SMD:C_0805_2012Metric,ESP,,,10uF capacitor
+C67,1uF,Capacitor_SMD:C_0402_1005Metric,ESP,,,1uF capacitor
+C68,100nF,Capacitor_SMD:C_0402_1005Metric,ESP,,,100nF capacitor
+C69,1uF,Capacitor_SMD:C_0402_1005Metric,ESP,,,1uF capacitor
+C70,100nF,Capacitor_SMD:C_0402_1005Metric,ESP,,,100nF capacitor
+C71,1uF,Capacitor_SMD:C_0402_1005Metric,ESP,,,"VDD_SPI decouple only, not tied to 3.3 V"
+X1,40MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,ESP,,"ESP32-C3 40 MHz crystal, 4-pad 3225, no series inductor",
+C72,15pF,Capacitor_SMD:C_0402_1005Metric,ESP,,,Crystal load cap
+C73,15pF,Capacitor_SMD:C_0402_1005Metric,ESP,,,Crystal load cap
+R38,10k,Resistor_SMD:R_0402_1005Metric,ESP,,,CHIP_EN pull-up
+C74,1uF,Capacitor_SMD:C_0402_1005Metric,ESP,,,CHIP_EN RC delay
+SW2,RESET,Button_Switch_SMD:SW_SPST_TL3342,ESP,,Reset button,
+R39,10k,Resistor_SMD:R_0402_1005Metric,ESP,,,GPIO9 boot pull-up
+SW3,BOOT,Button_Switch_SMD:SW_SPST_TL3342,ESP,,BOOT button,
+R40,10k,Resistor_SMD:R_0402_1005Metric,ESP,,,GPIO8 strap high
+R41,4.7k,Resistor_SMD:R_0402_1005Metric,ESP,,,I2C pull-up
+R42,4.7k,Resistor_SMD:R_0402_1005Metric,ESP,,,I2C pull-up
+R43,10k,Resistor_SMD:R_0402_1005Metric,ESP,,,MCP23017 INT pull-up
+R44,10k,Resistor_SMD:R_0402_1005Metric,ESP,,,RTC INT pull-up
+R45,100k,Resistor_SMD:R_0402_1005Metric,ESP,,,RS-485 default receive
+L3,2.4nH,Inductor_SMD:L_0402_1005Metric,ESP,,Existing 2.4 GHz matching; tune in RF lab,
+C75,1.5pF,Capacitor_SMD:C_0402_1005Metric,ESP,,,2.4 GHz shunt
+C76,1.5pF,Capacitor_SMD:C_0402_1005Metric,ESP,,,2.4 GHz shunt
+RF1,2.4GHz,Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical,ESP,,Existing 2.4 GHz antenna connector,
+U5,W25Q128JVSIQ,Package_SO:SOIC-8_5.23x5.23mm_P1.27mm,FLASH,,W25Q128 pin description; /WP and /HOLD pulled high,
+C77,100nF,Capacitor_SMD:C_0402_1005Metric,FLASH,,,100nF capacitor
+R46,10k,Resistor_SMD:R_0402_1005Metric,FLASH,,,"CS pull-up, flash deselected while MCP23017 resets"
+U2,MAX31865ATP+T,Package_DFN_QFN:TQFN-20-1EP_5x5mm_P0.65mm_EP3.25x3.25mm,RTD1,,MAX31865 Pin Description; 3-wire reference circuit,
+R47,4.02k 0.1%,Resistor_SMD:R_0603_1608Metric,RTD1,,,RREF 4.02k 0.1% for PT1000
+C78,100nF,Capacitor_SMD:C_0402_1005Metric,RTD1,,,100nF capacitor
+C79,100nF,Capacitor_SMD:C_0402_1005Metric,RTD1,,,100nF capacitor
+C80,10nF,Capacitor_SMD:C_0402_1005Metric,RTD1,,,Differential input filter for 1k RTD
+R48,10k,Resistor_SMD:R_0402_1005Metric,RTD1,,,"CS pull-up, deselected"
+CN5,RTD,TerminalBlock:TerminalBlock_bornier-3_P5.08mm,RTD1,,"3-wire PT1000 probe: A1 force, A2 sense, B return",
+U6,MAX31865ATP+T,Package_DFN_QFN:TQFN-20-1EP_5x5mm_P0.65mm_EP3.25x3.25mm,RTD2,,MAX31865 Pin Description; 3-wire reference circuit,
+R49,4.02k 0.1%,Resistor_SMD:R_0603_1608Metric,RTD2,,,RREF 4.02k 0.1% for PT1000
+C81,100nF,Capacitor_SMD:C_0402_1005Metric,RTD2,,,100nF capacitor
+C82,100nF,Capacitor_SMD:C_0402_1005Metric,RTD2,,,100nF capacitor
+C83,10nF,Capacitor_SMD:C_0402_1005Metric,RTD2,,,Differential input filter for 1k RTD
+R50,10k,Resistor_SMD:R_0402_1005Metric,RTD2,,,"CS pull-up, deselected"
+CN6,RTD,TerminalBlock:TerminalBlock_bornier-3_P5.08mm,RTD2,,"3-wire PT1000 probe: A1 force, A2 sense, B return",
+U7,MAX31865ATP+T,Package_DFN_QFN:TQFN-20-1EP_5x5mm_P0.65mm_EP3.25x3.25mm,RTD3,,MAX31865 Pin Description; 3-wire reference circuit,
+R51,4.02k 0.1%,Resistor_SMD:R_0603_1608Metric,RTD3,,,RREF 4.02k 0.1% for PT1000
+C84,100nF,Capacitor_SMD:C_0402_1005Metric,RTD3,,,100nF capacitor
+C85,100nF,Capacitor_SMD:C_0402_1005Metric,RTD3,,,100nF capacitor
+C86,10nF,Capacitor_SMD:C_0402_1005Metric,RTD3,,,Differential input filter for 1k RTD
+R52,10k,Resistor_SMD:R_0402_1005Metric,RTD3,,,"CS pull-up, deselected"
+CN7,RTD,TerminalBlock:TerminalBlock_bornier-3_P5.08mm,RTD3,,"3-wire PT1000 probe: A1 force, A2 sense, B return",
+U8,MAX31865ATP+T,Package_DFN_QFN:TQFN-20-1EP_5x5mm_P0.65mm_EP3.25x3.25mm,RTD4,,MAX31865 Pin Description; 3-wire reference circuit,
+R53,4.02k 0.1%,Resistor_SMD:R_0603_1608Metric,RTD4,,,RREF 4.02k 0.1% for PT1000
+C87,100nF,Capacitor_SMD:C_0402_1005Metric,RTD4,,,100nF capacitor
+C88,100nF,Capacitor_SMD:C_0402_1005Metric,RTD4,,,100nF capacitor
+C89,10nF,Capacitor_SMD:C_0402_1005Metric,RTD4,,,Differential input filter for 1k RTD
+R54,10k,Resistor_SMD:R_0402_1005Metric,RTD4,,,"CS pull-up, deselected"
+CN8,RTD,TerminalBlock:TerminalBlock_bornier-3_P5.08mm,RTD4,,"3-wire PT1000 probe: A1 force, A2 sense, B return",
+U10,BME280,Package_LGA:Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering,BME,,"BME280 I2C mode: CSB high, SDO low -> 0x76",
+C90,100nF,Capacitor_SMD:C_0402_1005Metric,BME,,,100nF capacitor
+C91,10nF,Capacitor_SMD:C_0402_1005Metric,BME,,,10nF capacitor
+U11,RV-3032-C7,Package_SON:MicroCrystal_RV-3032-C7,RTC,,RV-3032-C7 pin description; EVI tied low,
+BT1,ML621 3.0V 5.8mAh,Battery:BatteryHolder_Keystone_3034_1x20mm,RTC,,"ML621 rechargeable cell; TCM=3.0 V, TCR=2 kOhm in FW",
+C92,100nF,Capacitor_SMD:C_0402_1005Metric,RTC,,,100nF capacitor
+C93,100nF,Capacitor_SMD:C_0402_1005Metric,RTC,,,100nF capacitor
+C56,0.1F 5.5V,Capacitor_SMD:C_1210_3225Metric,RTC,DNP,,DNP supercapacitor alternative to ML621
+U16,MCP23017-E/SS,Package_SO:SSOP-28_5.3x10.2mm_P0.65mm,MCP,,MCP23017 pinout; A0-A2=GND -> 0x20,
+C94,100nF,Capacitor_SMD:C_0402_1005Metric,MCP,,,100nF capacitor
+R55,10k,Resistor_SMD:R_0402_1005Metric,MCP,,,MCP23017 reset pull-up
+USB1,USB-C 16P,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,USB,,"USB-C 16-pin receptacle, USB 2.0 device",
+D1,USBLC6-2SC6,Package_TO_SOT_SMD:SOT-23-6,USB,,USBLC6-2 flow-through ESD on USB data,
+D2,SMF5.0A,Diode_SMD:D_SMF,USB,,USB VBUS 5 V TVS,
+R56,5.1k,Resistor_SMD:R_0402_1005Metric,USB,,,USB-C sink CC1
+R57,5.1k,Resistor_SMD:R_0402_1005Metric,USB,,,USB-C sink CC2
+C95,10uF,Capacitor_SMD:C_0805_2012Metric,USB,,,10uF capacitor
+C96,100nF,Capacitor_SMD:C_0402_1005Metric,USB,,,100nF capacitor
+L8,Ferrite BLM21PG300SN1D,Inductor_SMD:L_0805_2012Metric,LTE_PWR,,A7672X HW design 3.1.1: ferrite on VBAT if noise present,
+C97,330uF,Capacitor_SMD:CP_Elec_6.3x7.7,LTE_PWR,,,VBAT bulk >= 300 uF
+C98,100uF,Capacitor_SMD:C_1210_3225Metric,LTE_PWR,,,100uF capacitor
+C99,1uF,Capacitor_SMD:C_0402_1005Metric,LTE_PWR,,,1uF capacitor
+C100,100nF,Capacitor_SMD:C_0402_1005Metric,LTE_PWR,,,100nF capacitor
+C101,33pF,Capacitor_SMD:C_0402_1005Metric,LTE_PWR,,,33pF capacitor
+C102,10pF,Capacitor_SMD:C_0402_1005Metric,LTE_PWR,,,10pF capacitor
+D8,SMBJ5.0A,Diode_SMD:D_SMB,LTE_PWR,,"A7672X HW design: VBAT TVS, clamp < 10 V",
+U12,A7672E,Package_LCC:A7672E_LCC-124,LTE,,A7672X Hardware Design Table 3,
+R58,680k 1%,Resistor_SMD:R_0402_1005Metric,LTE,,,VBAT_ADC divider top (A7672X 3.15.1 requires 680k/470k)
+R59,470k 1%,Resistor_SMD:R_0402_1005Metric,LTE,,,"VBAT_ADC divider bottom, 1.63 V at 4.0 V"
+Q2,2N7002,Package_TO_SOT_SMD:SOT-23,LTE,,A7672X PWRKEY: open-drain low 50 ms; internal pull-up to VBAT,
+Q3,2N7002,Package_TO_SOT_SMD:SOT-23,LTE,,A7672X RESET: open-drain low 2.5 s; internal pull-up to VBAT,
+R60,100k,Resistor_SMD:R_0402_1005Metric,LTE,,,PWRKEY NMOS default off
+R61,100k,Resistor_SMD:R_0402_1005Metric,LTE,,,RESET NMOS default off
+C103,1uF,Capacitor_SMD:C_0402_1005Metric,LTE,,,VDD_1V8 output decoupling (50 mA max)
+C104,100nF,Capacitor_SMD:C_0402_1005Metric,LTE,,,USIM_VDD decoupling
+U15,TXS0108EPWR,Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm,LEVEL,,"TXS0108E pin configuration; VCCA=1.8 V, VCCB=3.3 V",
+R62,10k,Resistor_SMD:R_0402_1005Metric,LEVEL,,,OE enable (VCCA domain)
+C105,100nF,Capacitor_SMD:C_0402_1005Metric,LEVEL,,,100nF capacitor
+C106,100nF,Capacitor_SMD:C_0402_1005Metric,LEVEL,,,100nF capacitor
+J3,SIM 2FF + DET,Connector_JAE:JAE_SIM_Card_SF72S006,SIM,,"JAE SF72S006: C1 VDD, C2 RST, C3 CLK, C5 GND, C7 I/O, CSW/DSW card detect",
+D5,USBLC6-2SC6,Package_TO_SOT_SMD:SOT-23-6,SIM,,SIM ESD: USBLC6-2 substitute for ESDA6V1W5 (data + clock),
+D6,USBLC6-2SC6,Package_TO_SOT_SMD:SOT-23-6,SIM,,SIM ESD: USBLC6-2 substitute for ESDA6V1W5 (reset + VDD),
+R63,0R,Resistor_SMD:R_0402_1005Metric,ANT,,,LTE antenna series 0R
+C107,DNP,Capacitor_SMD:C_0402_1005Metric,ANT,DNP,,LTE matching shunt
+C108,DNP,Capacitor_SMD:C_0402_1005Metric,ANT,DNP,,LTE matching shunt
+RF2,LTE,Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical,ANT,,LTE antenna connector,
+U17,ADM2587E,Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm,RS485,,ADM2587E Table 9; VISOOUT tied to VISOIN; 3.3 V VDD,
+C109,100nF,Capacitor_SMD:C_0402_1005Metric,RS485,,,100nF capacitor
+C110,10uF,Capacitor_SMD:C_0805_2012Metric,RS485,,,10uF capacitor
+C111,100nF,Capacitor_SMD:C_0402_1005Metric,RS485,,,100nF capacitor
+C112,10uF,Capacitor_SMD:C_0805_2012Metric,RS485,,,10uF capacitor
+R64,120R,Resistor_SMD:R_0402_1005Metric,RS485,DNP,,Selectable 120 ohm termination
+J2,TERM,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,RS485,,Termination jumper: fit to enable 120 ohm,
+R65,680R,Resistor_SMD:R_0402_1005Metric,RS485,,,Fail-safe bias A
+R66,680R,Resistor_SMD:R_0402_1005Metric,RS485,,,Fail-safe bias B
+D7,SM712,Package_TO_SOT_SMD:SOT-23,RS485,,SM712 RS-485 bus TVS,
+J4,RS485,TerminalBlock:TerminalBlock_bornier-3_P5.08mm,RS485,,RS-485 A / B / isolated ground,
+TP1,GND,TestPoint:TestPoint_Pad_D1.0mm,TP,,Test point,
+TP2,3V3,TestPoint:TestPoint_Pad_D1.0mm,TP,,Test point,
+TP3,5V,TestPoint:TestPoint_Pad_D1.0mm,TP,,Test point,
+TP4,4V,TestPoint:TestPoint_Pad_D1.0mm,TP,,Test point,
+TP5,SDA,TestPoint:TestPoint_Pad_D1.0mm,TP,,Test point,
+TP6,SCL,TestPoint:TestPoint_Pad_D1.0mm,TP,,Test point,
+TP7,485A,TestPoint:TestPoint_Pad_D1.0mm,TP,,Test point,
+TP8,485B,TestPoint:TestPoint_Pad_D1.0mm,TP,,Test point,
+PF1,GND,,PWR,,ERC power source flag,
+PF2,ISO_GND,,PWR,,ERC power source flag,
+PF3,VIN_PROT,,PWR,,ERC power source flag,
+PF4,VOUT_5V,,PWR,,ERC power source flag,
+PF5,USB_VBUS,,PWR,,ERC power source flag,
+PF6,VOUT_4V,,PWR,,ERC power source flag,
+PF7,LTE_VBAT,,PWR,,ERC power source flag,
+PF8,VDDA_3V3,,PWR,,ERC power source flag,

@@ -1,116 +1,108 @@
-# Engineering todo — CCH-01
+# Engineering todo — CCH-01 rev B
 
 Priorities:
 
-- **P0** — blocks the acquisition/storage subsystem or the schematic review gate.
-- **P1** — needed for a reliable, manufacturable first build.
-- **P2** — polish, documentation, and second-order validation.
+- **P0** — blocks the schematic/rev-B gate or a manufacturable build.
+- **P1** — needed for a reliable first build.
+- **P2** — polish, documentation, second-order validation.
 
-Update this file as items close. Keep the evidence links to the design review.
+Update this file as items close. Keep evidence links to the design review and netlist.
 
 ---
 
-## P0 — Schematic blockers
+## P0 — Rev-B schematic gate
 
-- [ ] **Connect the external SPI bus to the MCU.**
-  Assign SCK, MOSI and MISO to free ESP32-C3 GPIOs and add the labels at U3.
-  See [DR-01](design-review-2026-12-05.md#dr-01---p0---external-spi-bus-is-not-connected-to-the-mcu).
-- [ ] **Give each MAX31865 a unique chip-select.**
-  Replace the four `CSx from U5` labels with `RTD1_CS` … `RTD4_CS`, or add a decoder/expander.
-  Define the reset/default state so no two devices are selected.
-  See [DR-02](design-review-2026-12-05.md#dr-02---p0---all-four-max31865-chip-selects-share-one-net-name).
-- [ ] **Connect I²C to the MCU and add pull-ups.**
-  Assign SDA/SCL, add one pull-up pair to +3.3 V, and add test points.
-  See [DR-03](design-review-2026-12-05.md#dr-03---p0---ic-bus-is-not-connected-to-the-mcu-and-has-no-pull-ups).
-- [ ] **Fix the W25Q128 supply.**
-  Connect `U5.VCC` directly to +3.3 V and move C7 to VCC-to-GND decoupling.
-  See [DR-04](design-review-2026-12-05.md#dr-04---p0---w25q128-vcc-appears-to-connect-only-through-c7-to-33-v).
-- [ ] **Resolve the W25Q128 CS# driver.**
-  Either drive it from an MCU GPIO or add the intended MCP23017. Remove the
-  `MCP23017GPA4` label if the expander is not fitted.
-  See [DR-05](design-review-2026-12-05.md#dr-05---p1---w25q128-cs-is-labelled-for-an-mcp23017-that-is-not-fitted).
-- [ ] **Freeze the GPIO map.**
-  Fill in the “assigned” column in [pinmap.md](pinmap.md) and confirm no strapping pin is
-  driven at reset.
-- [ ] **Resolve the UART budget.**
-  UART0 is reserved for the service header. LTE and RS-485 both need a UART. Choose:
-  a UART mux, a shared service/production connector, USB Serial/JTAG for service, or a
-  different topology. Record the decision.
-- [ ] **Run ERC and review every warning.**
-  Pay special attention to power pins, no-connect flags, and same-name net labels.
+- [x] **External SPI bus connected to the MCU.** `SPI_SCK`=GPIO4, `SPI_MISO`=GPIO5,
+  `SPI_MOSI`=GPIO6. Closes DR-01.
+- [x] **Unique MAX31865 chip-selects.** `RTD1_CS`–`RTD4_CS` on MCP23017 GPA0–GPA3. Closes DR-02.
+- [x] **I²C connected and pulled up.** GPIO0/GPIO1, 4.7 kΩ `R41`/`R42`, test points TP5/TP6.
+  Closes DR-03.
+- [x] **W25Q128 supply fixed.** `U5.VCC` on `+3V3` with `C77` decoupling. Closes DR-04.
+- [x] **W25Q128 CS driven.** `FLASH_CS` from MCP23017 GPA4. Closes DR-05.
+- [x] **RTC backup added.** ML621 `BT1` on `VBACKUP`. Closes DR-06 (temperature-limited).
+- [x] **USB power decision made.** TPS2121 mux, USB service mode. Closes DR-07.
+- [x] **24 V input protection added.** F1 / D3 / Q1 / D4. Closes DR-08.
+- [x] **GPIO/UART map frozen.** Recorded in [pinmap.md](pinmap.md).
+- [x] **KiCad ERC clean.** `kicad-cli sch erc` reports 0 violations.
+- [ ] **Apply the rev-B changes in EasyEDA.**
+  Follow [easyeda-change-spec.md](easyeda-change-spec.md) block by block; delete the superseded
+  passives `C1`–`C36`/`R1`–`R22`.
+- [ ] **Confirm the EasyEDA netlist matches `hardware/cch01.net`.**
+  184 components, 105 named nets, 97 intentional no-connects.
+- [ ] **Create/import the two custom footprints** before layout:
+  `Package_LCC:A7672E_LCC-124` and `Package_SON:MicroCrystal_RV-3032-C7`.
 
 ---
 
 ## P1 — Design completion
 
+### Procurement
+
+- [ ] Resolve LCSC codes for every TBD part (MCP23017, ADM2587E, A7672E, TPS2121, TPS62130A,
+  TXS0108E, ML621, SM712, 2N7002, DMP6023LE, SMBJ33A/SMBJ5.0A, fuse, terminals, SIM socket).
+- [ ] Check stock, assembly class and lifecycle.
+- [ ] Confirm the A7672E band set and exact suffix.
+
 ### Power and protection
 
-- [ ] Add 24 V input fuse/PTC, TVS, reverse-polarity protection and (if required) a common-mode
-  choke. Verify U1’s 80 V rating against the clamp.
-- [ ] Decide whether USB is data-only or a supported power source. If supported, add OR-ing and
-  reverse-current blocking.
-- [ ] Add a bulk capacitor near the LTE modem supply (when the modem is added).
-- [ ] Review the 3.3 V rail load: ESP32 peaks, four MAX31865s, BME280, RTC, flash, modem logic.
-  Confirm U4 thermal margin.
+- [ ] Verify the 5 V buck margin against the A7672E transmit peak with the 330 µF bulk.
+- [ ] Check the 3.3 V LDO thermal margin at max load and max ambient.
+- [ ] Verify the TPS2121 ILIM (36 kΩ ≈ 3 A) against the USB source and the 5 V buck.
+- [ ] Confirm the 33 V TVS clamp is below the LMR38020 80 V absolute maximum at the expected
+  surge current.
+- [ ] Review the reverse-polarity P-FET gate drive across the full 24 V range.
 
 ### Sensors and analog
 
-- [ ] Add RTD series resistors, common-mode capacitors and ESD protection per the MAX31865
-  reference design, without degrading the 0.1 % reference accuracy.
-- [ ] Confirm the MAX31865 3-wire configuration bit and the fault-detection procedure.
-- [ ] Define the probe assembly: 3-wire Class A PT1000, cable length, sheath, connector, IP
-  rating, strain relief and shield termination.
-- [ ] Add test points for RTD+ / RTD− on at least one channel.
-- [ ] Verify the BME280 placement: away from the modem, buck, LDO and ESP32 heat; provide a
-  vent/path to representative air if the board is inside an enclosure.
-- [ ] Verify the BME280 I²C address strap (SDO low → 0x76) and the RTC address.
+- [ ] Confirm the MAX31865 3-wire configuration bit and fault-detection procedure.
+- [ ] Decide whether series resistors / common-mode capacitors / ESD are needed on the RTD
+  inputs for the installation; add them without degrading the 0.1 % reference.
+- [ ] Select the higher-precision / low-TCR RREF needed for ±0.3 °C (ADR-022).
+- [ ] Define the probe assembly: 3-wire Class A PT1000, cable, sheath, connector, IP rating,
+  strain relief, shield termination.
+- [ ] Verify BME280 placement away from the buck, LDO, modem and ESP32 heat.
 
 ### Time and storage
 
-- [ ] Select the RTC backup source (coin cell, rechargeable cell or supercapacitor) and add the
-  OR-ing/charging circuit.
-- [ ] Define the log retention target and calculate flash wear:
-  record size × sample rate × retention period vs. W25Q128 endurance.
-- [ ] Define a power-loss-safe record format (sequence number, CRC, commit marker).
-- [ ] Add a flash hold-up capacitor or early-warning circuit if a write can be interrupted by
-  power loss.
+- [ ] Measure ML621 charge/backup current and hold-up time.
+- [ ] Define the log retention target and wear budget (ADR-014).
+- [ ] Define a power-loss-safe record format.
 
 ### Communications
 
-- [ ] Select the exact A7672E variant and read its hardware design guide.
-- [ ] Add the LTE supply, bulk capacitance, PWRKEY/RESET/STATUS, SIM interface and RF path.
-- [ ] Select the RS-485 transceiver; decide isolation, termination, bias and ESD/surge.
-- [ ] Add the RS-485 A/B differential pair, connector and protection at the board edge.
-- [ ] Confirm the antenna keep-out and the coax/U.FL routing.
+- [ ] Verify the A7672E PWRKEY (50 ms) / RESET (2.5 s) timing in firmware.
+- [ ] Verify the TXS0108E OE and the 1.8 V rail from `VDD_1V8`.
+- [ ] Verify RS-485 isolation working voltage and the isolated-ground barrier in layout.
+- [ ] Confirm the LTE and 2.4 GHz antenna keep-outs and coexistence.
 
 ### Mechanical and manufacturing
 
-- [ ] Define the board outline, mounting holes, connector edge positions and enclosure.
-- [ ] Add fiducials and test points.
-- [ ] Check every LCSC part for stock, assembly class and lifecycle.
-- [ ] Generate the JLCPCB BOM/CPL and review the rotation/orientation of polarized parts.
+- [ ] Define the board outline, mounting holes and connector edge positions.
+- [ ] Add fiducials.
+- [ ] Generate the JLCPCB BOM/CPL and review polarized-part rotations.
 
 ---
 
 ## P2 — Validation and documentation
 
-- [ ] Write the firmware architecture: acquisition task, validation, logger, alarm manager,
-  LTE manager, RS-485 manager, watchdog.
-- [ ] Define the sample interval, upload interval, retry policy and alarm thresholds.
-- [ ] Write the calibration procedure for the four RTD channels.
-- [ ] Run a cold-soak test (−30 °C to +60 °C or the target range).
-- [ ] Run an EMC pre-scan and a modem transmit-current test.
-- [ ] Measure RTC drift with and without the backup supply.
+- [ ] Write the firmware architecture: acquisition, validation, logger, alarm, LTE, RS-485,
+  watchdog, MCP23017 configuration.
+- [ ] Define sample/upload intervals, retry policy and alarm thresholds.
+- [ ] Write the per-channel RTD calibration procedure.
+- [ ] Run the cold-soak and thermal-cycle tests (−40…+85 °C target).
+- [ ] Run EMC pre-scan and the modem transmit-current test.
+- [ ] Measure RTC drift with and without backup.
 - [ ] Measure BME280 self-heating inside the enclosure.
-- [ ] Update this repository after each schematic milestone and tag the release.
+- [ ] Tag each schematic milestone.
 
 ---
 
-## Definition of done for the schematic gate
+## Definition of done for the rev-B gate
 
-- [ ] All P0 items closed or explicitly waived.
-- [ ] GPIO/UART map frozen and recorded in [pinmap.md](pinmap.md).
-- [ ] ERC clean.
+- [x] All original P0 schematic findings closed in the KiCad netlist.
+- [x] GPIO/UART map frozen.
+- [x] KiCad ERC clean.
+- [ ] EasyEDA schematic updated and its netlist matches the KiCad netlist.
 - [ ] BOM reviewed for stock and assembly class.
-- [ ] Design review findings closed with a note in [decisions.md](decisions.md).
+- [ ] Custom footprints available.
 - [ ] PCB layout can start without unresolved netlist questions.

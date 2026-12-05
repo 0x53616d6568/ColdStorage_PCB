@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "filename": "cch01.kicad_pro",
+    "version": 1
+  },
+  "boards": [],
+  "sheets": [
+    [
+      "cch01.kicad_sch",
+      "Root"
+    ]
+  ],
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "text_variables": {},
+  "erc": {
+    "erc_exclusions": [],
+    "rule_severities": {},
+    "severities": {}
+  }
+}

@@ -44,18 +44,20 @@ CCH-01 monitors static cold rooms and refrigerated transport chambers. It must:
 External PT1000 ×4 ──> MAX31865 ×4 ──┐
                                      │ SPI
 BME280 (T/RH/P) ─────────────────────┤ I²C
-RV-3032-C7 RTC ──────────────────────┤
+RV-3032-C7 RTC + ML621 ──────────────┤
+MCP23017 (CS / modem control) ───────┤
                                      ▼
                               ESP32-C3FN4
                                      │
-              ┌──────────────────────┼──────────────────────┐
-              ▼                      ▼                      ▼
-        W25Q128 16 MB          USB-C / UART0          LTE (planned)
-        local log              service/debug          RS-485 (planned)
+      ┌──────────────┬───────────────┼───────────────┬──────────────┐
+      ▼              ▼               ▼               ▼              ▼
+W25Q128 16 MB   USB-C / USB     UART0 → ADM2587E  UART1 → TXS0108E  MCP23017
+local log       Serial/JTAG     isolated RS-485   → A7672E LTE     control/status
 ```
 
 The MCU is fixed: **ESP32-C3FN4**, QFN-32, 4 MB embedded flash. Peripheral allocation must fit
-around the existing wired pins, not the other way round.
+around the existing wired pins, not the other way round. The frozen map is in
+[pinmap.md](pinmap.md).
 
 ---
 
@@ -226,82 +228,74 @@ Do not replace a failed reading with zero. Use a validity/status field per chann
 
 ## 7. Communications
 
-### 7.1 LTE — SIMCom A7672E (proposed)
+### 7.1 LTE — SIMCom A7672E
 
-- Host interface: UART.
+- Host interface: **UART1** (GPIO7 TX / GPIO10 RX) through a **TXS0108E** level shifter
+  (`VCCA` = A7672E `VDD_1V8` 1.8 V, `VCCB` = 3.3 V).
 - Role: telemetry, alarms, remote supervision.
-- SIM interface and ESD protection per the SIMCom reference design.
-- Dedicated supply sized for transmit-current peaks; do not power it from the 3.3 V sensor LDO.
-- Local bulk capacitance close to the module.
-- PWRKEY/RESET/STATUS timing per the hardware design guide.
-- RF connector and antenna path with a defined keep-out.
+- Dedicated **TPS62130A** 5 V → 4.0 V buck for `VBAT`, with 330 µF + 100 µF + ceramics and an
+  `SMBJ5.0A` TVS. Do not power it from the 3.3 V sensor LDO.
+- `PWRKEY`/`RESET` driven by 2N7002 open-drain NMOS from the MCP23017 (internal pull-ups to
+  VBAT); PWRKEY low 50 ms, RESET low 2.5 s, STATUS high after ~7 s.
+- SIM: JAE SF72S006 socket with card detect, `USBLC6-2SC6` ESD arrays.
+- `VBAT_ADC` divider (680 k/470 k) to the module ADC pin.
+- RF connector `RF2` (U.FL) with a defined keep-out and coexistence with the 2.4 GHz radio.
 
-The exact A7672E variant and supply requirements must be confirmed before the power stage and
-footprint are finalised.
+See [decisions.md](decisions.md#adr-016--a7672e-lte-cat-1-with-4-v-buck-and-level-shift).
 
-### 7.2 RS-485 (proposed)
+### 7.2 RS-485 — isolated, ADM2587E
 
-- UART TX/RX plus DE (unless an auto-direction transceiver is used).
-- A/B differential pair, termination only at the physical bus ends.
-- Bias only where the network requires it.
-- ESD/surge protection at the connector.
-- Isolation decision based on cable length, grounding and installation environment.
-- Keep the connector and protection at the board edge.
+- **ADM2587E** integrated isolated transceiver, powered from **3.3 V** (logic `VIH = 0.7 × VDD`;
+  5 V would require 3.5 V and the ESP32 cannot drive it).
+- `DE` and `/RE` tied to `RS485_DE` (GPIO3), with a 100 kΩ pull-down (driver disabled at boot).
+- A/B differential pair; 120 Ω termination selectable with jumper `J2`; 680 Ω bias; `SM712` bus
+  TVS at the connector `J4` (A / B / `ISO_GND`).
+- `VISOOUT` tied to `VISOIN`; isolated 3.3 V rail `VISO_3V3`.
+- Keep the connector and protection at the board edge and preserve the isolation barrier.
 
-### 7.3 USB-C native USB
+See [decisions.md](decisions.md#adr-017--isolated-rs-485-with-adm2587e).
+
+### 7.3 USB-C native USB + service power
 
 - D− = GPIO18, D+ = GPIO19.
 - CC1/CC2 each have a 5.1 kΩ pull-down to GND (device/sink).
-- VBUS must be protected and must not be connected directly to the 3.3 V rail.
-- Low-capacitance ESD protection near the connector.
+- Low-capacitance `USBLC6-2SC6` ESD on D+/D−; `SMF5.0A` TVS on VBUS.
 - Route D+/D− as a 90 Ω differential pair.
-- Confirm the receptacle pin map from its datasheet.
+- **USB service mode:** VBUS feeds `IN2` of the **TPS2121** mux; the 5 V buck feeds `IN1`
+  (priority). `OUT` = `VSYS`. The board can run from USB when 24 V is absent.
 
-**Open:** whether USB is data-only or a supported power source. The current schematic isolates
-VBUS from the 5 V rail.
+See [decisions.md](decisions.md#adr-019--usb-service-mode-power-mux-tps2121).
 
-### 7.4 UART service header
+### 7.4 Service interface
 
-Logical pinout:
-
-| Pin | Signal |
-|---:|---|
-| 1 | GND |
-| 2 | ESP_TX (UART0 TX / GPIO21) |
-| 3 | ESP_RX (UART0 RX / GPIO20) |
-| 4 | 3V3 reference (optional) |
-
-Use 3.3 V logic. Do not use the 3V3 reference to power the board when it is already powered.
-
-**Resource conflict:** UART0 is the service header. LTE and RS-485 also need UARTs. The ESP32-C3
-has only two UART controllers. Decide the allocation before layout; see
-[pinmap.md](pinmap.md#5-uart-allocation-warning).
+Service, flashing and console use the ESP32-C3 **USB Serial/JTAG** peripheral on GPIO18/19. There
+is no UART service header; the two hardware UARTs are reserved for RS-485 (UART0) and LTE
+(UART1). See [decisions.md](decisions.md#adr-021--uart-usb-serialjtag-service-uart0-rs-485-uart1-lte).
 
 ---
 
 ## 8. Power architecture
 
 ```
-24 V ──> protection ──> U1 LMR38020 buck ──> 5 V ──> U4 TLV76733 LDO ──> 3.3 V
-                                                        │
-                                                        ├── ESP32-C3
-                                                        ├── MAX31865 ×4
-                                                        ├── BME280
-                                                        ├── RV-3032-C7
-                                                        └── W25Q128
-
-USB VBUS ──> ESD/TVS ──> (power-path decision open)
+24 V ──> F1 ──> D3 ──> Q1 ──> VIN_PROT ──> U1 LMR38020 buck ──> 5 V ─┐
+                                                                       │ IN1
+USB VBUS ──> D2 ───────────────────────────────────────────────────────┤ TPS2121 ──> VSYS
+                                                                       │ IN2
+                    VSYS ──> U4 TLV76733 LDO ──> 3.3 V ──> ESP32, sensors, flash, RTC, expander
+                    VSYS ──> U14 TPS62130A buck ──> 4.0 V ──> A7672E VBAT
+                    VSYS ──> ADM2587E VDD (3.3 V logic)
 ```
 
 Requirements:
 
-- 24 V input protection: fuse/PTC, TVS, reverse-polarity, common-mode choke as required.
-- 5 V buck sized for the 3.3 V rail plus any 5 V loads.
+- 24 V input protection: fuse `F1`, TVS `D3`, reverse-polarity P-FET `Q1`, gate clamp `D4`.
+- 5 V buck sized for the 3.3 V rail plus the 4 V LTE buck input.
+- TPS2121 mux: 5 V has priority; USB is the service fallback; `ST` divided to the expander.
 - 3.3 V LDO thermal margin checked at maximum load and maximum ambient.
-- LTE modem on its own supply path with bulk capacitance for transmit peaks.
-- USB/24 V OR-ing and reverse-current blocking if USB power is supported.
+- 4 V LTE buck sized for the 2 A transmit peak with bulk capacitance.
 - Star/return-path layout: modem and buck return currents must not flow through the RTD analog
   area.
+- Isolated RS-485 has its own `ISO_GND` domain from the ADM2587E DC-DC.
 
 ---
 
@@ -311,17 +305,17 @@ Devices that can share the bus:
 
 | Device | Address | Notes |
 |---|---|---|
-| BME280 | 0x76 (SDO low) | Verify variant |
-| RV-3032-C7 | Verify datasheet | RTC |
-| MCP23017 | 0x20–0x27 | Only if GPIO expansion is used |
-| ADS1115 | 0x48–0x4B | Optional; only if a real analogue channel exists |
+| BME280 | 0x76 (SDO low) | Fitted (`U10`) |
+| RV-3032-C7 | 0x51 | Fitted (`U11`) |
+| MCP23017 | 0x20 (A0–A2 = GND) | Fitted (`U16`); CS and modem control |
+| ADS1115 | 0x48–0x4B | Not used; no analogue channel identified |
 
 Rules:
 
-- One coordinated pull-up pair to 3.3 V.
+- One coordinated pull-up pair to 3.3 V (`R41`/`R42`, 4.7 kΩ).
 - Check total bus capacitance and target clock rate.
 - Keep the bus away from the modem RF and switching nodes.
-- Add test points for SDA, SCL, 3V3 and GND.
+- Add test points for SDA, SCL, 3V3 and GND (`TP5`, `TP6`, `TP2`, `TP1`).
 - If the bus leaves the board, use a buffer/extender; ordinary I²C is not intended for long
   cables.
 
@@ -332,15 +326,18 @@ Rules:
 The ESP32-C3 does not have enough GPIOs for the full product (SPI + 4 CS + I²C + LTE UART +
 RS-485 UART + DE + modem control). The detailed budget is in [pinmap.md](pinmap.md).
 
-Options, in order of preference:
+**Decision (ADR-018):** use the **MCP23017** for the slow signals that would otherwise burn GPIOs
+(chip selects, modem control, power enables). It is not used for SPI clock/data or UART timing.
 
-1. **74HC138-type decoder** for the four MAX31865 CS lines (3 GPIO → 4 CS).
-2. **MCP23017** for slow signals (CS, modem control, RS-485 DE), never for SPI/UART timing.
-3. **UART mux** or USB Serial/JTAG for service, freeing UART0 for a field bus.
-4. **Drop the W25Q128** if internal flash plus a smaller buffer meets the retention target.
+Resolved allocations:
 
-Do not use an expander for timing-critical signals unless the latency and power-up state have
-been validated.
+1. **MCP23017** for the four MAX31865 CS lines and the flash CS, plus LTE PWRKEY/RESET and the
+   LTE status/enable inputs.
+2. **UART via USB Serial/JTAG** for service; UART0 and UART1 for RS-485 and LTE respectively, so
+   no mux is needed.
+
+Do not use an expander for timing-critical signals unless the latency and power-up state have been
+validated.
 
 ---
 
