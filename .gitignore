@@ -1,0 +1,22 @@
+# EasyEDA Pro local backups, autosaves and exports
+Cold Storage_backup/
+*.epro2
+*.epru
+*.bak
+*.autosave
+*.tmp
+
+# OS metadata
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editor / IDE settings
+.vscode/
+.idea/
+*.code-workspace
+
+# Local scratch output
+build/
+out/
+dist/

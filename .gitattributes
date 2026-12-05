@@ -1,0 +1,21 @@
+# Normalise text files in the repository; keep binaries untouched.
+* text=auto eol=lf
+
+*.md      text eol=lf
+*.txt     text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.json    text eol=lf
+*.csv     text eol=lf
+
+# EasyEDA project files are SQLite databases / ZIP containers.
+*.eprj2   binary
+*.epro2   binary
+*.epru    binary
+
+# Images and documents
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.webp    binary
+*.pdf     binary
