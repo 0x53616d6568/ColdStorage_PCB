@@ -30,7 +30,8 @@ Update this file as items close. Keep evidence links to the design review and ne
   [easyeda-change-spec.md](easyeda-change-spec.md) block by block and delete the superseded
   passives `C1`–`C36`/`R1`–`R22`.
 - [ ] **Confirm the EasyEDA netlist matches `hardware/cch01.net`.**
-  184 components, 105 named nets, 97 intentional no-connects.
+  Export from EasyEDA Pro and run `python hardware/check_easyeda_netlist.py <export>`.
+  Expected: 184 components, 202 nets, 742 pins, 105 named nets.
 - [ ] **Create/import the two custom footprints** before layout:
   `Package_LCC:A7672E_LCC-124` and `Package_SON:MicroCrystal_RV-3032-C7`.
 

@@ -84,15 +84,30 @@ change list in [easyeda-change-spec.md](easyeda-change-spec.md).
 
 ## 5. Verification
 
-After import, export the netlist from EasyEDA Pro and compare it with `hardware/cch01.net`.
+After import, export the netlist from EasyEDA Pro (**File → Export → Netlist**; the Protel format is
+the easiest to read) and run the comparison tool:
+
+```sh
+cd hardware
+python check_easyeda_netlist.py path\to\easyeda_export.net
+```
+
+It auto-detects KiCad s-expression, Protel/Altium, CSV and JSON netlists, then compares two things:
+
+- **components** — every reference designator on both sides;
+- **connectivity** — for each pin, the exact set of pins it shares a net with. This is independent
+  of net naming, so EasyEDA's renamed or auto-numbered nets do not create false alarms.
+
+It also reports which of the 105 named nets kept their names. Exit code is 0 only when components
+and pin-level connectivity both match.
 
 Expected fingerprint:
 
 | Quantity | Value |
 |---|---|
 | Components | 184 |
-| Named nets | 105 |
-| No-connect pins | 97 |
+| Nets | 202 (105 named + 97 no-connect) |
+| Pins compared | 742 |
 | ERC violations (KiCad) | 0 |
 
 The four RTD channels must appear as `RTD1_CS`…`RTD4_CS` driven from the MCP23017, and the modem

@@ -50,6 +50,7 @@ The KiCad artefacts in `hardware/` are generated from the authoritative model
 | `hardware/cch01-kicad-import.zip` | Import package for EasyEDA Pro (see [easyeda-import.md](easyeda-import.md)) |
 | `hardware/generate_easyeda_spec.py` | Generates [easyeda-change-spec.md](easyeda-change-spec.md) |
 | `hardware/make_import_zip.py` | Builds and verifies `cch01-kicad-import.zip` |
+| `hardware/check_easyeda_netlist.py` | Compares an EasyEDA netlist export against `cch01.net` |
 
 Regenerate with:
 
