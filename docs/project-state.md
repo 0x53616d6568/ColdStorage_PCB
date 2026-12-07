@@ -1,11 +1,11 @@
 # Project state — CCH-01 rev B
 
-**Snapshot:** 6 December 2026
+**Snapshot:** 7 December 2026
 **Reference design:** `hardware/cch01.kicad_sch` + `hardware/cch01.net`, generated from
 `hardware/cch01_design.py`.
-**EasyEDA:** the live project has not yet been updated to rev B; use
-[easyeda-change-spec.md](easyeda-change-spec.md).
-**Phase:** Schematic complete (rev B) / EasyEDA sync + PCB layout next
+**EasyEDA:** the live project has not yet been updated to rev B. Import
+`hardware/cch01-kicad-import.zip` as a new project; see [easyeda-import.md](easyeda-import.md).
+**Phase:** Schematic complete (rev B) / EasyEDA import + PCB layout next
 **Next gate:** EasyEDA netlist parity, then placement.
 
 ---
@@ -19,8 +19,9 @@ flash, an MCP23017 GPIO expander, an A7672E LTE Cat-1 modem with SIM and level s
 isolated ADM2587E RS-485 transceiver. The KiCad netlist has **184 components, 105 named nets and
 97 intentional no-connects**; `kicad-cli sch erc` reports **0 violations**. The original P0
 findings (SPI/I²C not connected, shared chip-selects, flash supply) are closed in the netlist.
-The EasyEDA project still needs the rev-B changes applied, and two custom footprints
-(A7672E, RV-3032-C7) must be created before layout.
+Rev B still has to be loaded into EasyEDA Pro — `hardware/cch01-kicad-import.zip` is the prepared,
+verified import package — and two custom footprints (A7672E, RV-3032-C7) must be created before
+layout.
 
 ---
 

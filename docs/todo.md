@@ -24,8 +24,10 @@ Update this file as items close. Keep evidence links to the design review and ne
 - [x] **24 V input protection added.** F1 / D3 / Q1 / D4. Closes DR-08.
 - [x] **GPIO/UART map frozen.** Recorded in [pinmap.md](pinmap.md).
 - [x] **KiCad ERC clean.** `kicad-cli sch erc` reports 0 violations.
-- [ ] **Apply the rev-B changes in EasyEDA.**
-  Follow [easyeda-change-spec.md](easyeda-change-spec.md) block by block; delete the superseded
+- [ ] **Bring rev B into EasyEDA Pro.**
+  Import `hardware/cch01-kicad-import.zip` as a new project, per
+  [easyeda-import.md](easyeda-import.md). Fallback: apply
+  [easyeda-change-spec.md](easyeda-change-spec.md) block by block and delete the superseded
   passives `C1`–`C36`/`R1`–`R22`.
 - [ ] **Confirm the EasyEDA netlist matches `hardware/cch01.net`.**
   184 components, 105 named nets, 97 intentional no-connects.

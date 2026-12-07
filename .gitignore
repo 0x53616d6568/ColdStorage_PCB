@@ -20,3 +20,5 @@ desktop.ini
 build/
 out/
 dist/
+hardware/__pycache__/
+hardware/svg/

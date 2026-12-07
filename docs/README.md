@@ -17,7 +17,8 @@ and track what is still open.
 | 7 | [decisions.md](decisions.md) | Why the design looks the way it does |
 | 8 | [validation.md](validation.md) | How the board will be tested and calibrated |
 | 9 | [design-evidence.md](design-evidence.md) | Datasheet citations behind every pin-to-net assignment |
-| 10 | [easyeda-change-spec.md](easyeda-change-spec.md) | Change list that brings the EasyEDA schematic to rev B |
+| 10 | [easyeda-import.md](easyeda-import.md) | How rev B enters EasyEDA Pro, and how to verify it |
+| 11 | [easyeda-change-spec.md](easyeda-change-spec.md) | Manual change list, used only if the import is rejected |
 
 ## Status vocabulary
 
@@ -46,7 +47,9 @@ The KiCad artefacts in `hardware/` are generated from the authoritative model
 | `hardware/cch01.net` | Generated KiCad netlist |
 | `hardware/cch01-bom.csv`, `hardware/cch01-bom-summary.csv` | Generated BOM |
 | `hardware/cch01-connections.md`, `hardware/cch01-design-report.md` | Generated pin/net reports |
+| `hardware/cch01-kicad-import.zip` | Import package for EasyEDA Pro (see [easyeda-import.md](easyeda-import.md)) |
 | `hardware/generate_easyeda_spec.py` | Generates [easyeda-change-spec.md](easyeda-change-spec.md) |
+| `hardware/make_import_zip.py` | Builds and verifies `cch01-kicad-import.zip` |
 
 Regenerate with:
 
@@ -54,10 +57,12 @@ Regenerate with:
 cd hardware
 python generate_schematic.py
 python generate_easyeda_spec.py
+python make_import_zip.py
 ```
 
-The EasyEDA Pro project (`Cold Storage.eprj2`) has not yet been updated to rev B; the change list is
-in [easyeda-change-spec.md](easyeda-change-spec.md).
+The EasyEDA Pro project (`Cold Storage.eprj2`) has not yet been updated to rev B. The supported route
+is the KiCad import in [easyeda-import.md](easyeda-import.md); the manual change list in
+[easyeda-change-spec.md](easyeda-change-spec.md) is the fallback if the importer rejects the archive.
 
 ## Conventions
 
